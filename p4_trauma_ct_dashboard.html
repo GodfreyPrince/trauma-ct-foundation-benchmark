@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project 4 · 3D Abdominal Trauma CT Foundation Model Benchmark</title>
+<style>
+:root {
+  /* Bare --host-bg opt-in lets the host viewer inject color-scheme: light | dark.
+     In a bare browser tab (color-scheme: normal) light-dark() resolves to light. */
+  --host-bg: var(--background);
+  --fallback-bg: light-dark(#f4f1ea, #0a1420);
+  --ink: light-dark(#141b25, #eef2f7);
+  --muted: light-dark(#556070, #9fb2c5);
+  --panel: light-dark(#ffffff, #101d2f);
+  --panel2: light-dark(#ece7dd, #15263b);
+  --line: light-dark(#d6dbe2, #24384f);
+  --accent: light-dark(#1f4e79, #7fb8e6);
+  --accent-soft: light-dark(#dce8f3, #17324a);
+  --merlin: light-dark(#1f4e79, #7fb8e6);
+  --ctfm: light-dark(#9a6a12, #d9a441);
+  --pillar0: light-dark(#7a3f8f, #c792e0);
+  --fusion: light-dark(#1f6f61, #58c1b0);
+  --zero: light-dark(#6f7987, #9aa6b4);
+  --bad: light-dark(#b3382b, #ef6b52);
+  --good: light-dark(#1f6f4e, #58c987);
+  --hi-ink: light-dark(#ffffff, #07101c);
+}
+* { border-radius: 0 !important; box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--host-bg, var(--fallback-bg));
+  color: var(--ink);
+  font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px 64px; }
+header.top { padding: 36px 0 20px; border-bottom: 2px solid var(--ink); }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+h1 { font-size: clamp(30px, 4.2vw, 46px); line-height: 1.08; margin: 10px 0 8px; letter-spacing: -0.02em; }
+.dek { font-size: 16.5px; color: var(--muted); max-width: 900px; margin: 0; }
+.meta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.tag { border: 1px solid var(--line); padding: 4px 10px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 24px; }
+a.tag { text-decoration: none; }
+a.tag:hover { background: var(--accent-soft); color: var(--ink); }
+.tw-warn { border: 1px solid var(--pillar0); background: light-dark(#f4eef7, #241a2c); padding: 12px 16px; margin: 16px 0; font-size: 13.5px; }
+.tw-warn b { color: var(--pillar0); }
+.kpi { background: var(--panel); padding: 16px 16px 14px; }
+.kpi .num { font-size: clamp(24px, 2.6vw, 34px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.kpi .lab { color: var(--muted); font-size: 12.5px; margin-top: 6px; line-height: 1.35; }
+h2 { font-size: 23px; letter-spacing: -0.01em; margin: 44px 0 4px; }
+h3 { font-size: 14px; margin: 0 0 6px; letter-spacing: .03em; text-transform: uppercase; color: var(--muted); }
+.section-note { color: var(--muted); font-size: 14px; margin: 0 0 16px; max-width: 980px; }
+.panel { background: var(--panel); border: 1px solid var(--line); padding: 20px; }
+.controls { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; margin-bottom: 16px; }
+.control-group { min-width: 220px; }
+.control-label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 6px; }
+.seg { display: flex; flex-wrap: wrap; gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.seg button, .chips button {
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); background: var(--panel);
+  border: 0; padding: 8px 12px; cursor: pointer;
+}
+.seg button:hover, .chips button:hover { background: var(--accent-soft); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--hi-ink); }
+.seg button:disabled { opacity: .38; cursor: not-allowed; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+.explorer-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(310px, 1fr); gap: 20px; align-items: start; }
+.chart-wrap svg { width: 100%; height: auto; display: block; }
+.detail { background: var(--panel2); border: 1px solid var(--line); padding: 16px 18px; }
+.detail h3 { margin-bottom: 4px; color: var(--ink); }
+.detail .sub { color: var(--muted); font-size: 12.5px; margin-bottom: 12px; }
+.metric-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.metric-row:last-child { border-bottom: 0; }
+.metric-row .k { color: var(--muted); }
+.metric-row .v { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { border-bottom: 1px solid var(--line); padding: 8px 9px; text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+thead th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 700; vertical-align: bottom; }
+tbody tr:hover { background: var(--accent-soft); }
+tbody tr.sel { background: var(--accent-soft); }
+td.num { font-weight: 700; }
+.table-scroll { overflow-x: auto; }
+.table-scroll.wide table { min-width: 1160px; }
+.table-scroll.wide td, .table-scroll.wide th { white-space: nowrap; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+.footnote { color: var(--muted); font-size: 12.5px; margin-top: 12px; max-width: 1040px; }
+.warn { border: 1px solid var(--bad); background: light-dark(#fbeceb, #2a1b20); padding: 12px 16px; margin: 16px 0; font-size: 13.5px; }
+.warn b { color: var(--bad); }
+details { border-top: 1px solid var(--line); padding: 12px 0; }
+summary { cursor: pointer; font-weight: 700; font-size: 14px; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.swatch { display: inline-block; width: 12px; height: 12px; vertical-align: -1px; margin-right: 5px; }
+.s-merlin { fill: var(--merlin); } .s-ctfm { fill: var(--ctfm); }
+.s-pillar0 { fill: var(--pillar0); }
+.s-fusion { fill: var(--fusion); } .s-zero { fill: var(--zero); }
+.s-ink { fill: var(--ink); } .s-muted { fill: var(--muted); } .s-bad { fill: var(--bad); }
+.s-panel { fill: var(--panel); } .s-panel2 { fill: var(--panel2); }
+.l-merlin { stroke: var(--merlin); } .l-ctfm { stroke: var(--ctfm); }
+.l-pillar0 { stroke: var(--pillar0); }
+.l-fusion { stroke: var(--fusion); } .l-zero { stroke: var(--zero); }
+.l-ink { stroke: var(--ink); } .l-line { stroke: var(--line); } .l-bad { stroke: var(--bad); }
+.t-ink { fill: var(--ink); } .t-muted { fill: var(--muted); }
+.t-merlin { fill: var(--merlin); } .t-ctfm { fill: var(--ctfm); } .t-pillar0 { fill: var(--pillar0); } .t-fusion { fill: var(--fusion); } .t-zero { fill: var(--zero); }
+.t-bad { fill: var(--bad); } .t-good { fill: var(--good); }
+.t-11 { font-size: 11px; } .t-12 { font-size: 12px; } .t-13 { font-size: 13px; }
+.t-bold { font-weight: 700; } .t-mid { font-weight: 600; }
+.tabular { font-variant-numeric: tabular-nums; }
+footer { border-top: 2px solid var(--ink); margin-top: 52px; padding-top: 18px; color: var(--muted); font-size: 12.5px; }
+footer p { max-width: 1080px; margin: 0 0 8px; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+@media (max-width: 900px) {
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .explorer-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .kpis { grid-template-columns: 1fr; }
+  .wrap { padding: 0 14px 48px; }
+  table { font-size: 12px; }
+  th, td { padding: 7px 6px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">Project 4 · 3D Abdominal Trauma CT Foundation Model Benchmark</div>
+  <h1>A frozen linear probe beats zero-shot on 3D trauma CT</h1>
+  <p class="dek">On 3,147 patients, frozen Merlin probes reach 0.853 AUROC for high-grade solid-organ injury, while zero-shot prompting tops out at 0.700 and ten equivalent wordings swing bowel AUROC by SD 0.128. In a matched 500-patient 3-way showdown, Pillar0 leads high-grade solid-organ (0.887) and active extravasation (0.689), Merlin leads bowel (0.830), and 3,712-D fusion leads liver and spleen. All intervals are 95% patient-bootstrap CIs.</p>
+  <div class="meta-row" id="metaRow"></div>
+  <div class="kpis" id="kpis"></div>
+</header>
+<nav class="meta-row" aria-label="Sections" style="margin-top:14px">
+  <a class="tag" href="#s1">1 · Explorer</a>
+  <a class="tag" href="#s2">2 · Prompt sensitivity</a>
+  <a class="tag" href="#s3">3 · Few-shot</a>
+  <a class="tag" href="#s4">4 · Queue simulation</a>
+  <a class="tag" href="#s5">5 · 3-way showdown</a>
+  <a class="tag" href="#s6">6 · Tables</a>
+  <a class="tag" href="#s7">7 · Caveats</a>
+</nav>
+
+<section id="s1">
+  <h2>1 · Model and target explorer</h2>
+  <p class="section-note">Pick a trauma target and a model. Probe values are patient-count-weighted outer-fold metrics; zero-shot values are pooled patient metrics (both AUROC, higher is better). Whiskers and brackets are 95% patient-bootstrap CIs from the 2,000-replicate run (seed 2026). Zero-shot was not run for the composite high-grade solid-organ endpoint. This explorer covers the full 3,147-patient cohort (Merlin, CT-FM and 2,560-D fusion); Pillar0 is evaluated on the matched 500-patient subset in Section 5.</p>
+  <div class="panel">
+    <div class="controls">
+      <div class="control-group" style="min-width:340px">
+        <div class="control-label">Trauma target</div>
+        <div class="chips" id="targetChips"></div>
+      </div>
+      <div class="control-group">
+        <div class="control-label">Model</div>
+        <div class="seg" id="modelBtns"></div>
+      </div>
+    </div>
+    <div class="explorer-grid">
+      <div class="chart-wrap" id="targetChart"></div>
+      <div class="detail" id="targetDetail"></div>
+    </div>
+    <div class="legend">
+      <span><i class="swatch" style="background:var(--zero)"></i>Merlin zero-shot</span>
+      <span><i class="swatch" style="background:var(--ctfm)"></i>CT-FM 512-D probe</span>
+      <span><i class="swatch" style="background:var(--merlin)"></i>Merlin 2,048-D probe</span>
+      <span><i class="swatch" style="background:var(--fusion)"></i>Merlin + CT-FM fusion</span>
+    </div>
+  </div>
+  <div class="footnote">Bars start at chance AUROC 0.50. Probe point estimates are fold-weighted; pooled probe AUROC differs slightly. Merlin zero-shot scores use the 512-D paired contrastive tower; probes use the 2,048-D pre-projection image features.</div>
+</section>
+
+<section id="s2">
+  <h2>2 · Prompt sensitivity explorer</h2>
+  <p class="section-note">Ten clinically equivalent positive/negative prompt pairs per injury, frozen before evaluation and shared across models. Each dot is one prompt pair's zero-shot AUROC; the black bar is mean ± SD across pairs; the diamond is the 10-pair ensemble (unweighted mean of the ten image–text margins). Wider spread means the same scan's score depends on phrasing.</p>
+  <div class="panel">
+    <div class="controls">
+      <div class="control-group" style="min-width:340px">
+        <div class="control-label">Injury for detail table</div>
+        <div class="chips" id="promptChips"></div>
+      </div>
+    </div>
+    <div class="chart-wrap" id="promptChart"></div>
+    <div class="legend">
+      <span><i class="swatch" style="background:var(--merlin)"></i>Prompt-pair AUROC</span>
+      <span><i class="swatch" style="background:var(--ink)"></i>Mean ± SD</span>
+      <span><i class="swatch" style="background:var(--bad)"></i>Widest swing (bowel)</span>
+    </div>
+    <div class="explorer-grid" style="margin-top:18px">
+      <div class="table-scroll" id="promptTable"></div>
+      <div class="detail" id="promptDetail"></div>
+    </div>
+  </div>
+</section>
+
+<section id="s3">
+  <h2>3 · Few-shot labeling curve explorer</h2>
+  <p class="section-note">Fixed C = 1 L2 logistic regression on frozen features; nested patient prefixes of 20, 50, 100, 200 and all available training patients (~2,518 per fold), shared across models and targets. Error bars are ±1 SD across 15 seeded draws per fold (75 fold-draws per N), a draw-dispersion measure, not a confidence interval. The zero-shot reference is the fold-weighted zero-shot AUROC recorded in the same analysis.</p>
+  <div class="panel">
+    <div class="controls">
+      <div class="control-group" style="min-width:340px">
+        <div class="control-label">Trauma target</div>
+        <div class="chips" id="fsChips"></div>
+      </div>
+    </div>
+    <div class="chart-wrap" id="fsChart"></div>
+    <div class="legend">
+      <span><i class="swatch" style="background:var(--ctfm)"></i>CT-FM 512-D</span>
+      <span><i class="swatch" style="background:var(--merlin)"></i>Merlin 2,048-D</span>
+      <span><i class="swatch" style="background:var(--fusion)"></i>Fusion</span>
+      <span><i class="swatch" style="background:var(--zero)"></i>Zero-shot reference</span>
+    </div>
+    <div class="explorer-grid" style="margin-top:18px">
+      <div class="table-scroll" id="fsTable"></div>
+      <div class="detail" id="fsDetail"></div>
+    </div>
+  </div>
+  <div class="footnote">Few-shot full-data endpoints use fixed C = 1 and sit below the inner-CV-tuned probes in Section 1 (e.g. bowel 0.803 vs 0.822). One-class training draws receive constant (positives + 1)/(N + 2) and are included in the curve means. The protocol specified 30 permutation draws per fold; the stored analysis used 15.</div>
+</section>
+
+<section id="s4">
+  <h2>4 · Retrospective worklist queue simulation</h2>
+  <div class="warn"><b>Retrospective queue simulation, not clinical ER wait times.</b> One simulated reader, Poisson arrivals, fixed read duration, scores available 1 minute after arrival (unless selected otherwise). Oldest patient waiting ≥60 minutes is read first; otherwise highest score. No future information or true labels enter scheduling. No observed wait times, reader behavior, patient outcomes or clinical benefit are estimated.</div>
+  <p class="section-note">Choose a scenario, patient group and queue policy. Bars show simulated arrival-to-read-start wait in minutes (lower is better). Base-scenario whiskers are 95% patient-bootstrap CIs from 200 bootstrap replicates (5 panel streams per fold); stress-scenario whiskers are ±1.96 × between-stream Monte Carlo SE, not bootstrap intervals. The stored base bootstrap used 200 replicates, not the prespecified 2,000.</p>
+  <div class="panel">
+    <div class="controls">
+      <div class="control-group" style="min-width:360px">
+        <div class="control-label">Scenario</div>
+        <div class="seg" id="qScenarioBtns"></div>
+      </div>
+      <div class="control-group" style="min-width:330px">
+        <div class="control-label">Patient group</div>
+        <div class="seg" id="qEndpointBtns"></div>
+      </div>
+      <div class="control-group" style="min-width:360px">
+        <div class="control-label">AI-prioritized policy (compared with FIFO)</div>
+        <div class="seg" id="qPolicyBtns"></div>
+      </div>
+    </div>
+    <div class="explorer-grid">
+      <div class="chart-wrap" id="qChart"></div>
+      <div class="detail" id="qDetail"></div>
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2>5 · 3-Way 500-Patient Showdown: Pillar0 vs Merlin vs CT-FM + 3,712-D fusion</h2>
+  <div class="tw-warn" id="twPillar0Note"></div>
+  <p class="section-note">Matched validation on the deterministic stratified 500-patient / 749-series subset of the RSNA 2023 training cohort (100 patients per fold; same five-fold protocol and frozen linear probes). Pillar0-AbdomenCT (1,152-D) was unlocked by pinning <code>transformers==4.55.2</code>; the 3-way fusion concatenates Merlin 2,048-D + CT-FM 512-D + Pillar0 1,152-D = 3,712-D. AUROC and AP are patient-count-weighted outer-fold estimates with 95% patient-bootstrap CIs (2,000 replicates, seed 2026). These matched-cohort numbers are not directly comparable in absolute level to the 3,147-patient full-cohort tables in Section 6.</p>
+  <div class="kpis" id="twKpis" style="grid-template-columns: repeat(4, 1fr)"></div>
+  <div class="panel" style="margin-top:16px">
+    <h3>AUROC with 95% bootstrap CIs · 7 targets × 4 feature sets</h3>
+    <div class="chart-wrap" id="twChart"></div>
+    <div class="legend">
+      <span><i class="swatch" style="background:var(--ctfm)"></i>CT-FM 512-D</span>
+      <span><i class="swatch" style="background:var(--merlin)"></i>Merlin 2,048-D</span>
+      <span><i class="swatch" style="background:var(--pillar0)"></i>Pillar0 1,152-D</span>
+      <span><i class="swatch" style="background:var(--fusion)"></i>3-way fusion 3,712-D</span>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <h3>Table 3W-1 · Probe AUROC (95% CI) — 500-patient 3-way cohort</h3>
+    <div class="table-scroll wide" id="twAurocTable"></div>
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <h3>Table 3W-2 · Probe AP (95% CI) — 500-patient 3-way cohort</h3>
+    <div class="table-scroll wide" id="twApTable"></div>
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <h3>Table 3W-3 · Paired AUROC differences (95% bootstrap CI, P(Δ&gt;0))</h3>
+    <div class="table-scroll wide" id="twDeltaTable"></div>
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <h3>Table 3W-4 · Merlin zero-shot ensemble and prompt sensitivity (6 targets)</h3>
+    <div class="table-scroll wide" id="twZeroTable"></div>
+  </div>
+  <details>
+    <summary>3-way calibration (pooled Brier / ECE) and few-shot full-prefix endpoints</summary>
+    <div class="table-scroll wide" id="twCalTable" style="margin-top:10px"></div>
+    <div class="table-scroll wide" id="twFsTable" style="margin-top:16px"></div>
+  </details>
+  <div class="footnote">Source: <code>results/threeway_500/p4_eval_3way_500.json</code> (generated <span id="twSourceTime"></span>). Paired differences use shared patient-bootstrap resampling; P(Δ&gt;0) is the fraction of defined replicates with a positive delta. Few-shot endpoints use fixed C = 1 and 15 seeded draws per fold (mean ± SD across draws, not a confidence interval). Full 3-way queue-simulation outputs are also stored in the JSON but are not repeated here.</div>
+</section>
+
+<section id="s6">
+  <h2>6 · Verified result tables</h2>
+  <p class="section-note">All numbers come from <code>results/full/p4_eval_full.json</code> (generated 2026-12-30T23:06:01Z). Probe AUROC and AP are fold-weighted point estimates with 95% patient-bootstrap CIs (2,000 replicates, seed 2026, resampling patients within outer folds, shared indices). Brier and ECE are pooled over out-of-fold predictions on 10 equal-width bins and appear in the model explorer detail card for each probe. The matched 500-patient 3-way showdown is in Section 5.</p>
+  <div class="panel">
+    <h3>Table 1 · Frozen linear probes (7 targets × 3 feature sets)</h3>
+    <div class="table-scroll wide" id="probeTable"></div>
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <h3>Table 2 · Merlin zero-shot ensemble and prompt sensitivity (6 targets)</h3>
+    <div class="table-scroll wide" id="zeroTable"></div>
+  </div>
+  <details>
+    <summary>Paired AUROC differences (95% bootstrap CIs, 2,000 replicates)</summary>
+    <div class="table-scroll wide" id="deltaTable" style="margin-top:10px"></div>
+  </details>
+</section>
+
+<section id="s7">
+  <h2>7 · Prespecified scope, deviations and caveats</h2>
+  <div class="panel">
+    <ul style="margin:0; padding-left:20px; line-height:1.65; max-width:1050px" id="caveatList"></ul>
+  </div>
+</section>
+
+</div>
+<footer>
+  <p><b>Provenance.</b> Data: RSNA 2023 abdominal trauma training cohort mirror (3,147 patients, 4,711 series, 90.09 GiB, 2 × 2 × 3 mm float32 NIfTI); results from <code>results/full/p4_eval_full.json</code>, <code>results/threeway_500/p4_eval_3way_500.json</code>, <code>results/threeway_500/pillar0/preflight.json</code>, <code>results/pilot/pillar0/preflight.json</code>, and <code>results/p4_feasibility.json</code>.</p>
+  <p>This is internal retrospective validation on one training cohort, not an external-site test or a clinical claim. Full-cohort report generated from verified JSON on 2026-12-30; 3-way 500-patient update verified on 2026-12-31.</p>
+</footer>
+
+<script>
+const DATA = {"meta":{"project":"Project 4 - 3D Abdominal Trauma CT Benchmark","generated_at_utc":"2026-12-30T23:06:01Z","seed":2026,"n_patients":3147,"n_series":4711,"gib":90.09,"bootstrap_reps":2000,"bootstrap_seed":2026,"bootstrap_resampling":"patient-cluster within outer folds, shared indices across models/targets/prompts","runtime_sec":986.76,"warnings":["Pillar0 was not evaluated (unavailable/unconfigured); primary Pillar-minus-Merlin contrast cannot be computed."],"pillar0_status":"unavailable","pillar0_reason":"RuntimeError('AutoModel.from_pretrained failed: AttributeError(\"\\'CLIPMultimodalAtlas\\' object has no attribute \\'all_tied_weights_keys\\'\")')","pillar0_deps":{"torch":"2.15.0+cu132","transformers":"5.27.1","timm":"1.0.32","einops":"0.8.2","yaml":"6.0.3","huggingface_hub":"2.9.0"},"hf_token_present":true,"q_source":"results/full/p4_eval_full.json (2026-12-30T23:06:01Z)","threeway":{"generated_at_utc":"2026-12-31T11:17:12Z","n_patients":500,"n_series":749,"seed":2026,"bootstrap_reps":2000,"bootstrap_seed":2026,"runtime_sec":455.1,"source":"results/threeway_500/p4_eval_3way_500.json (2026-12-31T11:17:12Z)","pillar0_status":"available","pillar0_transformers":"4.55.2","pillar0_missing_keys":0,"pillar0_unexpected_keys":0,"pillar0_params":93148481,"pillar0_dim":1152,"feature_dims":{"merlin":2048,"ctfm":512,"pillar0":1152,"fusion":3712}}},"cohort":{"folds":{"0":630,"1":630,"2":629,"3":629,"4":629},"targets":{"high_grade_solid_organ":{"label":"High-grade solid-organ","n":3147,"positives":264,"prevalence":0.0839},"bowel":{"label":"Bowel","n":3147,"positives":64,"prevalence":0.0203},"spleen":{"label":"Spleen","n":3147,"positives":354,"prevalence":0.1125},"liver":{"label":"Liver","n":3147,"positives":321,"prevalence":0.102},"kidney":{"label":"Kidney","n":3147,"positives":182,"prevalence":0.0578},"any_injury":{"label":"Any injury","n":3147,"positives":855,"prevalence":0.2717},"extravasation":{"label":"Active extravasation","n":3147,"positives":200,"prevalence":0.0636}}},"probe":{"high_grade_solid_organ":{"merlin":{"auroc":{"point":0.8526,"lo":0.8297,"hi":0.8749},"ap":{"point":0.4031,"lo":0.3596,"hi":0.4754},"pooled_auroc":0.8521,"pooled_ap":0.3914,"brier":0.0628,"ece":0.0138,"fold_weighted":true},"ctfm":{"auroc":{"point":0.6383,"lo":0.6086,"hi":0.6692},"ap":{"point":0.1321,"lo":0.117,"hi":0.1655},"pooled_auroc":0.6304,"pooled_ap":0.1233,"brier":0.0846,"ece":0.0515,"fold_weighted":true},"fusion":{"auroc":{"point":0.849,"lo":0.8256,"hi":0.8715},"ap":{"point":0.3922,"lo":0.348,"hi":0.4636},"pooled_auroc":0.8487,"pooled_ap":0.3794,"brier":0.0635,"ece":0.0179,"fold_weighted":true}},"bowel":{"merlin":{"auroc":{"point":0.822,"lo":0.7731,"hi":0.8669},"ap":{"point":0.1434,"lo":0.1012,"hi":0.2439},"pooled_auroc":0.8216,"pooled_ap":0.1036,"brier":0.0199,"ece":0.0067,"fold_weighted":true},"ctfm":{"auroc":{"point":0.6763,"lo":0.5996,"hi":0.7479},"ap":{"point":0.088,"lo":0.0505,"hi":0.1614},"pooled_auroc":0.6433,"pooled_ap":0.0628,"brier":0.0318,"ece":0.0285,"fold_weighted":true},"fusion":{"auroc":{"point":0.8084,"lo":0.753,"hi":0.8595},"ap":{"point":0.1343,"lo":0.0945,"hi":0.2294},"pooled_auroc":0.8096,"pooled_ap":0.1033,"brier":0.02,"ece":0.0074,"fold_weighted":true}},"spleen":{"merlin":{"auroc":{"point":0.8076,"lo":0.7831,"hi":0.8311},"ap":{"point":0.4012,"lo":0.362,"hi":0.4657},"pooled_auroc":0.8082,"pooled_ap":0.3961,"brier":0.0829,"ece":0.0195,"fold_weighted":true},"ctfm":{"auroc":{"point":0.6891,"lo":0.6621,"hi":0.7154},"ap":{"point":0.2377,"lo":0.2108,"hi":0.2904},"pooled_auroc":0.6891,"pooled_ap":0.228,"brier":0.1021,"ece":0.064,"fold_weighted":true},"fusion":{"auroc":{"point":0.8144,"lo":0.79,"hi":0.8378},"ap":{"point":0.4176,"lo":0.378,"hi":0.483},"pooled_auroc":0.8149,"pooled_ap":0.405,"brier":0.0823,"ece":0.0187,"fold_weighted":true}},"liver":{"merlin":{"auroc":{"point":0.801,"lo":0.7759,"hi":0.8259},"ap":{"point":0.4121,"lo":0.365,"hi":0.4706},"pooled_auroc":0.8004,"pooled_ap":0.4038,"brier":0.0761,"ece":0.0185,"fold_weighted":true},"ctfm":{"auroc":{"point":0.7088,"lo":0.6793,"hi":0.7376},"ap":{"point":0.2309,"lo":0.2034,"hi":0.2813},"pooled_auroc":0.7034,"pooled_ap":0.2146,"brier":0.0893,"ece":0.0262,"fold_weighted":true},"fusion":{"auroc":{"point":0.8002,"lo":0.7755,"hi":0.8249},"ap":{"point":0.4011,"lo":0.3568,"hi":0.4583},"pooled_auroc":0.7997,"pooled_ap":0.3894,"brier":0.0773,"ece":0.0233,"fold_weighted":true}},"kidney":{"merlin":{"auroc":{"point":0.7942,"lo":0.7564,"hi":0.8274},"ap":{"point":0.2269,"lo":0.193,"hi":0.2997},"pooled_auroc":0.7929,"pooled_ap":0.2066,"brier":0.051,"ece":0.0123,"fold_weighted":true},"ctfm":{"auroc":{"point":0.6093,"lo":0.5683,"hi":0.6502},"ap":{"point":0.0929,"lo":0.0811,"hi":0.1296},"pooled_auroc":0.5932,"pooled_ap":0.0858,"brier":0.0817,"ece":0.068,"fold_weighted":true},"fusion":{"auroc":{"point":0.7987,"lo":0.7627,"hi":0.8292},"ap":{"point":0.214,"lo":0.1838,"hi":0.2832},"pooled_auroc":0.7974,"pooled_ap":0.1963,"brier":0.0521,"ece":0.0147,"fold_weighted":true}},"any_injury":{"merlin":{"auroc":{"point":0.777,"lo":0.7582,"hi":0.7956},"ap":{"point":0.5741,"lo":0.5442,"hi":0.615},"pooled_auroc":0.777,"pooled_ap":0.5677,"brier":0.1582,"ece":0.0254,"fold_weighted":true},"ctfm":{"auroc":{"point":0.7108,"lo":0.6921,"hi":0.7314},"ap":{"point":0.4639,"lo":0.4358,"hi":0.5022},"pooled_auroc":0.7076,"pooled_ap":0.4517,"brier":0.1817,"ece":0.0479,"fold_weighted":true},"fusion":{"auroc":{"point":0.7885,"lo":0.7702,"hi":0.8061},"ap":{"point":0.5913,"lo":0.5615,"hi":0.6314},"pooled_auroc":0.7885,"pooled_ap":0.5859,"brier":0.1548,"ece":0.0249,"fold_weighted":true}},"extravasation":{"merlin":{"auroc":{"point":0.6713,"lo":0.6319,"hi":0.7095},"ap":{"point":0.1503,"lo":0.1243,"hi":0.1998},"pooled_auroc":0.6696,"pooled_ap":0.1346,"brier":0.0597,"ece":0.0219,"fold_weighted":true},"ctfm":{"auroc":{"point":0.5892,"lo":0.5503,"hi":0.6287},"ap":{"point":0.0886,"lo":0.077,"hi":0.1195},"pooled_auroc":0.5757,"pooled_ap":0.0835,"brier":0.0846,"ece":0.0771,"fold_weighted":true},"fusion":{"auroc":{"point":0.6728,"lo":0.6333,"hi":0.711},"ap":{"point":0.1403,"lo":0.1181,"hi":0.189},"pooled_auroc":0.6725,"pooled_ap":0.1307,"brier":0.0601,"ece":0.0261,"fold_weighted":true}}},"zeroshot":{"bowel":{"ensemble_auroc":{"point":0.6208,"lo":0.5603,"hi":0.6822},"ensemble_ap":{"point":0.0388,"lo":0.0226,"hi":0.0816},"auroc_secondary_series_max":0.6242,"prompt_auroc":[0.4597,0.7127,0.6518,0.7269,0.4482,0.6859,0.4768,0.7272,0.708,0.4488],"prompt_ap":[0.0228,0.0442,0.0301,0.0482,0.0221,0.0337,0.0213,0.0475,0.0392,0.0203],"prompt_mean":0.6046,"prompt_sd":0.1279,"prompt_min":0.4482,"prompt_max":0.7272,"prompt_range":0.279,"ap_mean":0.033,"ap_sd":0.0112,"sign_change_fraction":0.8719,"spearman_mean":0.4027,"prompt_labels":["X is present / X is absent","CT shows X / CT shows no X","There is evidence of X / no evidence","Findings demonstrate X / do not","X is seen / X is not seen","Scan reveals X / reveals no X","X is identified / not identified","Imaging confirms X / shows no evidence","Impression: X / Impression: no X","X visible / not visible on exam"]},"spleen":{"ensemble_auroc":{"point":0.7002,"lo":0.6725,"hi":0.7283},"ensemble_ap":{"point":0.2228,"lo":0.1931,"hi":0.2639},"auroc_secondary_series_max":0.6988,"prompt_auroc":[0.5284,0.723,0.6741,0.7298,0.519,0.7245,0.5593,0.7278,0.7234,0.5268],"prompt_ap":[0.1241,0.2407,0.2025,0.2486,0.118,0.2453,0.1325,0.2497,0.2493,0.1203],"prompt_mean":0.6436,"prompt_sd":0.0967,"prompt_min":0.519,"prompt_max":0.7298,"prompt_range":0.2108,"ap_mean":0.1931,"ap_sd":0.0614,"sign_change_fraction":0.6581,"spearman_mean":0.4543,"prompt_labels":["X is present / X is absent","CT shows X / CT shows no X","There is evidence of X / no evidence","Findings demonstrate X / do not","X is seen / X is not seen","Scan reveals X / reveals no X","X is identified / not identified","Imaging confirms X / shows no evidence","Impression: X / Impression: no X","X visible / not visible on exam"]},"liver":{"ensemble_auroc":{"point":0.6644,"lo":0.6343,"hi":0.6927},"ensemble_ap":{"point":0.1666,"lo":0.1439,"hi":0.1958},"auroc_secondary_series_max":0.6743,"prompt_auroc":[0.5599,0.6853,0.6039,0.6788,0.5628,0.6643,0.5797,0.6401,0.6561,0.6225],"prompt_ap":[0.1127,0.1857,0.1445,0.1908,0.1212,0.1719,0.1335,0.1575,0.1656,0.146],"prompt_mean":0.6253,"prompt_sd":0.047,"prompt_min":0.5599,"prompt_max":0.6853,"prompt_range":0.1254,"ap_mean":0.1529,"ap_sd":0.0262,"sign_change_fraction":0.8097,"spearman_mean":0.4517,"prompt_labels":["X is present / X is absent","CT shows X / CT shows no X","There is evidence of X / no evidence","Findings demonstrate X / do not","X is seen / X is not seen","Scan reveals X / reveals no X","X is identified / not identified","Imaging confirms X / shows no evidence","Impression: X / Impression: no X","X visible / not visible on exam"]},"kidney":{"ensemble_auroc":{"point":0.6443,"lo":0.606,"hi":0.6831},"ensemble_ap":{"point":0.0985,"lo":0.0784,"hi":0.1293},"auroc_secondary_series_max":0.6513,"prompt_auroc":[0.5409,0.6886,0.5951,0.6943,0.5249,0.6503,0.5479,0.6651,0.6564,0.5459],"prompt_ap":[0.068,0.1317,0.0935,0.1327,0.0636,0.1102,0.0756,0.1104,0.1239,0.0665],"prompt_mean":0.6109,"prompt_sd":0.0669,"prompt_min":0.5249,"prompt_max":0.6943,"prompt_range":0.1694,"ap_mean":0.0976,"ap_sd":0.0277,"sign_change_fraction":0.7614,"spearman_mean":0.4039,"prompt_labels":["X is present / X is absent","CT shows X / CT shows no X","There is evidence of X / no evidence","Findings demonstrate X / do not","X is seen / X is not seen","Scan reveals X / reveals no X","X is identified / not identified","Imaging confirms X / shows no evidence","Impression: X / Impression: no X","X visible / not visible on exam"]},"any_injury":{"ensemble_auroc":{"point":0.6197,"lo":0.5984,"hi":0.64},"ensemble_ap":{"point":0.3652,"lo":0.3378,"hi":0.3962},"auroc_secondary_series_max":0.6274,"prompt_auroc":[0.5009,0.6849,0.6358,0.6727,0.4935,0.643,0.579,0.6447,0.6495,0.5366],"prompt_ap":[0.2748,0.4526,0.3943,0.4327,0.2694,0.4052,0.3377,0.3915,0.4101,0.2958],"prompt_mean":0.604,"prompt_sd":0.0711,"prompt_min":0.4935,"prompt_max":0.6849,"prompt_range":0.1914,"ap_mean":0.3664,"ap_sd":0.0669,"sign_change_fraction":0.904,"spearman_mean":0.4584,"prompt_labels":["X is present / X is absent","CT shows X / CT shows no X","There is evidence of X / no evidence","Findings demonstrate X / do not","X is seen / X is not seen","Scan reveals X / reveals no X","X is identified / not identified","Imaging confirms X / shows no evidence","Impression: X / Impression: no X","X visible / not visible on exam"]},"extravasation":{"ensemble_auroc":{"point":0.5965,"lo":0.5549,"hi":0.6368},"ensemble_ap":{"point":0.0936,"lo":0.0765,"hi":0.1199},"auroc_secondary_series_max":0.5984,"prompt_auroc":[0.5184,0.6206,0.6196,0.6287,0.5186,0.6257,0.5057,0.6302,0.6328,0.5182],"prompt_ap":[0.066,0.1159,0.1058,0.1111,0.0726,0.1125,0.0724,0.1131,0.1076,0.0731],"prompt_mean":0.5819,"prompt_sd":0.0576,"prompt_min":0.5057,"prompt_max":0.6328,"prompt_range":0.1271,"ap_mean":0.095,"ap_sd":0.0209,"sign_change_fraction":0.8437,"spearman_mean":0.505,"prompt_labels":["X is present / X is absent","CT shows X / CT shows no X","There is evidence of X / no evidence","Findings demonstrate X / do not","X is seen / X is not seen","Scan reveals X / reveals no X","X is identified / not identified","Imaging confirms X / shows no evidence","Impression: X / Impression: no X","X visible / not visible on exam"]}},"deltas":{"high_grade_solid_organ":{"merlin_minus_ctfm":{"delta":0.2143,"lo":0.1806,"hi":0.2467,"prob_gt_0":1.0},"merlin_minus_fusion":{"delta":0.0036,"lo":-0.0044,"hi":0.0117,"prob_gt_0":0.8185},"ctfm_minus_fusion":{"delta":-0.2107,"lo":-0.2408,"hi":-0.1795,"prob_gt_0":0.0}},"bowel":{"merlin_minus_ctfm":{"delta":0.1456,"lo":0.0736,"hi":0.2223,"prob_gt_0":1.0},"merlin_minus_fusion":{"delta":0.0135,"lo":-0.0098,"hi":0.0385,"prob_gt_0":0.8745},"ctfm_minus_fusion":{"delta":-0.1321,"lo":-0.1987,"hi":-0.0674,"prob_gt_0":0.0}},"spleen":{"merlin_minus_ctfm":{"delta":0.1185,"lo":0.0854,"hi":0.148,"prob_gt_0":1.0},"merlin_minus_fusion":{"delta":-0.0068,"lo":-0.0157,"hi":0.0022,"prob_gt_0":0.083},"ctfm_minus_fusion":{"delta":-0.1253,"lo":-0.152,"hi":-0.0962,"prob_gt_0":0.0}},"liver":{"merlin_minus_ctfm":{"delta":0.0922,"lo":0.0617,"hi":0.1237,"prob_gt_0":1.0},"merlin_minus_fusion":{"delta":0.0008,"lo":-0.0073,"hi":0.0091,"prob_gt_0":0.5785},"ctfm_minus_fusion":{"delta":-0.0915,"lo":-0.1196,"hi":-0.0642,"prob_gt_0":0.0}},"kidney":{"merlin_minus_ctfm":{"delta":0.1849,"lo":0.1346,"hi":0.2331,"prob_gt_0":1.0},"merlin_minus_fusion":{"delta":-0.0045,"lo":-0.0161,"hi":0.0077,"prob_gt_0":0.235},"ctfm_minus_fusion":{"delta":-0.1894,"lo":-0.2332,"hi":-0.1428,"prob_gt_0":0.0}},"any_injury":{"merlin_minus_ctfm":{"delta":0.0662,"lo":0.0441,"hi":0.0879,"prob_gt_0":1.0},"merlin_minus_fusion":{"delta":-0.0115,"lo":-0.0187,"hi":-0.0045,"prob_gt_0":0.0},"ctfm_minus_fusion":{"delta":-0.0777,"lo":-0.0958,"hi":-0.0577,"prob_gt_0":0.0}},"extravasation":{"merlin_minus_ctfm":{"delta":0.082,"lo":0.0332,"hi":0.1297,"prob_gt_0":0.9995},"merlin_minus_fusion":{"delta":-0.0015,"lo":-0.0196,"hi":0.0165,"prob_gt_0":0.434},"ctfm_minus_fusion":{"delta":-0.0835,"lo":-0.125,"hi":-0.0419,"prob_gt_0":0.0}}},"fewshot":{"targets":{"extravasation":{"label":"Active extravasation","zs_fold_auroc":0.5952,"zs_fold_ap":0.1073,"methods":{"merlin":{"ns":{"20":{"auroc":0.5202,"auroc_sd":0.0649,"ap":0.08,"ap_sd":0.03,"one_class_draw_fraction":0.24,"mean_events_per_draw":1.2267,"effective_n_mean":20.0},"50":{"auroc":0.5354,"auroc_sd":0.0705,"ap":0.0869,"ap_sd":0.0279,"one_class_draw_fraction":0.0667,"mean_events_per_draw":2.8,"effective_n_mean":50.0},"100":{"auroc":0.5412,"auroc_sd":0.058,"ap":0.089,"ap_sd":0.0255,"one_class_draw_fraction":0.0,"mean_events_per_draw":6.1867,"effective_n_mean":100.0},"200":{"auroc":0.5717,"auroc_sd":0.0525,"ap":0.1021,"ap_sd":0.025,"one_class_draw_fraction":0.0,"mean_events_per_draw":12.3333,"effective_n_mean":200.0},"full":{"auroc":0.6067,"auroc_sd":0.0289,"ap":0.1328,"ap_sd":0.0307,"one_class_draw_fraction":0.0,"mean_events_per_draw":160.0,"effective_n_mean":2517.6}},"catchup_ap":"full","auc95_peak":"full"},"ctfm":{"ns":{"20":{"auroc":0.5127,"auroc_sd":0.0435,"ap":0.07,"ap_sd":0.0118,"one_class_draw_fraction":0.24,"mean_events_per_draw":1.2267,"effective_n_mean":20.0},"50":{"auroc":0.5278,"auroc_sd":0.047,"ap":0.0762,"ap_sd":0.0142,"one_class_draw_fraction":0.0667,"mean_events_per_draw":2.8,"effective_n_mean":50.0},"100":{"auroc":0.5346,"auroc_sd":0.051,"ap":0.0814,"ap_sd":0.023,"one_class_draw_fraction":0.0,"mean_events_per_draw":6.1867,"effective_n_mean":100.0},"200":{"auroc":0.5397,"auroc_sd":0.0432,"ap":0.0817,"ap_sd":0.0174,"one_class_draw_fraction":0.0,"mean_events_per_draw":12.3333,"effective_n_mean":200.0},"full":{"auroc":0.6217,"auroc_sd":0.0281,"ap":0.1148,"ap_sd":0.0115,"one_class_draw_fraction":0.0,"mean_events_per_draw":160.0,"effective_n_mean":2517.6}},"catchup_ap":"full","auc95_peak":"full"},"fusion":{"ns":{"20":{"auroc":0.5217,"auroc_sd":0.0616,"ap":0.0798,"ap_sd":0.0301,"one_class_draw_fraction":0.24,"mean_events_per_draw":1.2267,"effective_n_mean":20.0},"50":{"auroc":0.5396,"auroc_sd":0.0681,"ap":0.0874,"ap_sd":0.029,"one_class_draw_fraction":0.0667,"mean_events_per_draw":2.8,"effective_n_mean":50.0},"100":{"auroc":0.5482,"auroc_sd":0.0554,"ap":0.0888,"ap_sd":0.0243,"one_class_draw_fraction":0.0,"mean_events_per_draw":6.1867,"effective_n_mean":100.0},"200":{"auroc":0.5779,"auroc_sd":0.0463,"ap":0.1014,"ap_sd":0.0261,"one_class_draw_fraction":0.0,"mean_events_per_draw":12.3333,"effective_n_mean":200.0},"full":{"auroc":0.6327,"auroc_sd":0.0247,"ap":0.1314,"ap_sd":0.027,"one_class_draw_fraction":0.0,"mean_events_per_draw":160.0,"effective_n_mean":2517.6}},"catchup_ap":"full","auc95_peak":"full"}}},"bowel":{"label":"Bowel","zs_fold_auroc":0.624,"zs_fold_ap":0.0537,"methods":{"merlin":{"ns":{"20":{"auroc":0.5393,"auroc_sd":0.0926,"ap":0.034,"ap_sd":0.032,"one_class_draw_fraction":0.6533,"mean_events_per_draw":0.3867,"effective_n_mean":20.0},"50":{"auroc":0.5708,"auroc_sd":0.1097,"ap":0.041,"ap_sd":0.0348,"one_class_draw_fraction":0.3867,"mean_events_per_draw":0.9333,"effective_n_mean":50.0},"100":{"auroc":0.6073,"auroc_sd":0.1069,"ap":0.058,"ap_sd":0.0492,"one_class_draw_fraction":0.16,"mean_events_per_draw":2.1067,"effective_n_mean":100.0},"200":{"auroc":0.6373,"auroc_sd":0.0961,"ap":0.0718,"ap_sd":0.0573,"one_class_draw_fraction":0.04,"mean_events_per_draw":4.2667,"effective_n_mean":200.0},"full":{"auroc":0.8027,"auroc_sd":0.0331,"ap":0.1253,"ap_sd":0.0451,"one_class_draw_fraction":0.0,"mean_events_per_draw":51.2,"effective_n_mean":2517.6}},"catchup_ap":"full","auc95_peak":"full"},"ctfm":{"ns":{"20":{"auroc":0.5044,"auroc_sd":0.0538,"ap":0.028,"ap_sd":0.0211,"one_class_draw_fraction":0.6533,"mean_events_per_draw":0.3867,"effective_n_mean":20.0},"50":{"auroc":0.5164,"auroc_sd":0.0593,"ap":0.0294,"ap_sd":0.016,"one_class_draw_fraction":0.3867,"mean_events_per_draw":0.9333,"effective_n_mean":50.0},"100":{"auroc":0.5335,"auroc_sd":0.079,"ap":0.0401,"ap_sd":0.0336,"one_class_draw_fraction":0.16,"mean_events_per_draw":2.1067,"effective_n_mean":100.0},"200":{"auroc":0.5502,"auroc_sd":0.0741,"ap":0.0389,"ap_sd":0.0231,"one_class_draw_fraction":0.04,"mean_events_per_draw":4.2667,"effective_n_mean":200.0},"full":{"auroc":0.6995,"auroc_sd":0.044,"ap":0.0933,"ap_sd":0.0569,"one_class_draw_fraction":0.0,"mean_events_per_draw":51.2,"effective_n_mean":2517.6}},"catchup_ap":"full","auc95_peak":"full"},"fusion":{"ns":{"20":{"auroc":0.5356,"auroc_sd":0.0912,"ap":0.033,"ap_sd":0.0281,"one_class_draw_fraction":0.6533,"mean_events_per_draw":0.3867,"effective_n_mean":20.0},"50":{"auroc":0.569,"auroc_sd":0.1081,"ap":0.0444,"ap_sd":0.0397,"one_class_draw_fraction":0.3867,"mean_events_per_draw":0.9333,"effective_n_mean":50.0},"100":{"auroc":0.6045,"auroc_sd":0.1068,"ap":0.0594,"ap_sd":0.0467,"one_class_draw_fraction":0.16,"mean_events_per_draw":2.1067,"effective_n_mean":100.0},"200":{"auroc":0.6373,"auroc_sd":0.095,"ap":0.0708,"ap_sd":0.0532,"one_class_draw_fraction":0.04,"mean_events_per_draw":4.2667,"effective_n_mean":200.0},"full":{"auroc":0.7724,"auroc_sd":0.0494,"ap":0.1261,"ap_sd":0.0654,"one_class_draw_fraction":0.0,"mean_events_per_draw":51.2,"effective_n_mean":2517.6}},"catchup_ap":"full","auc95_peak":"full"}}},"liver":{"label":"Liver","zs_fold_auroc":0.6645,"zs_fold_ap":0.1739,"methods":{"merlin":{"ns":{"20":{"auroc":0.617,"auroc_sd":0.0839,"ap":0.1692,"ap_sd":0.0498,"one_class_draw_fraction":0.1067,"mean_events_per_draw":2.1067,"effective_n_mean":20.0},"50":{"auroc":0.6469,"auroc_sd":0.072,"ap":0.1961,"ap_sd":0.0573,"one_class_draw_fraction":0.0,"mean_events_per_draw":5.2,"effective_n_mean":50.0},"100":{"auroc":0.6763,"auroc_sd":0.0521,"ap":0.223,"ap_sd":0.0524,"one_class_draw_fraction":0.0,"mean_events_per_draw":10.0533,"effective_n_mean":100.0},"200":{"auroc":0.6959,"auroc_sd":0.0479,"ap":0.2525,"ap_sd":0.0564,"one_class_draw_fraction":0.0,"mean_events_per_draw":19.96,"effective_n_mean":200.0},"full":{"auroc":0.7744,"auroc_sd":0.0206,"ap":0.3534,"ap_sd":0.0268,"one_class_draw_fraction":0.0,"mean_events_per_draw":256.8,"effective_n_mean":2517.6}},"catchup_ap":"full","auc95_peak":"full"},"ctfm":{"ns":{"20":{"auroc":0.5163,"auroc_sd":0.0436,"ap":0.1176,"ap_sd":0.0218,"one_class_draw_fraction":0.1067,"mean_events_per_draw":2.1067,"effective_n_mean":20.0},"50":{"auroc":0.5349,"auroc_sd":0.0436,"ap":0.1234,"ap_sd":0.0206,"one_class_draw_fraction":0.0,"mean_events_per_draw":5.2,"effective_n_mean":50.0},"100":{"auroc":0.5523,"auroc_sd":0.039,"ap":0.1336,"ap_sd":0.0218,"one_class_draw_fraction":0.0,"mean_events_per_draw":10.0533,"effective_n_mean":100.0},"200":{"auroc":0.5694,"auroc_sd":0.0451,"ap":0.1426,"ap_sd":0.0278,"one_class_draw_fraction":0.0,"mean_events_per_draw":19.96,"effective_n_mean":200.0},"full":{"auroc":0.7067,"auroc_sd":0.04,"ap":0.215,"ap_sd":0.0238,"one_class_draw_fraction":0.0,"mean_events_per_draw":256.8,"effective_n_mean":2517.6}},"catchup_ap":"full","auc95_peak":"full"},"fusion":{"ns":{"20":{"auroc":0.6098,"auroc_sd":0.0808,"ap":0.166,"ap_sd":0.0507,"one_class_draw_fraction":0.1067,"mean_events_per_draw":2.1067,"effective_n_mean":20.0},"50":{"auroc":0.6419,"auroc_sd":0.0728,"ap":0.1928,"ap_sd":0.0585,"one_class_draw_fraction":0.0,"mean_events_per_draw":5.2,"effective_n_mean":50.0},"100":{"auroc":0.6707,"auroc_sd":0.0544,"ap":0.2153,"ap_sd":0.0522,"one_class_draw_fraction":0.0,"mean_events_per_draw":10.0533,"effective_n_mean":100.0},"200":{"auroc":0.6908,"auroc_sd":0.0482,"ap":0.2425,"ap_sd":0.0552,"one_class_draw_fraction":0.0,"mean_events_per_draw":19.96,"effective_n_mean":200.0},"full":{"auroc":0.7702,"auroc_sd":0.0308,"ap":0.333,"ap_sd":0.0385,"one_class_draw_fraction":0.0,"mean_events_per_draw":256.8,"effective_n_mean":2517.6}},"catchup_ap":"full","auc95_peak":"full"}}},"kidney":{"label":"Kidney","zs_fold_auroc":0.6445,"zs_fold_ap":0.1127,"methods":{"merlin":{"ns":{"20":{"auroc":0.5617,"auroc_sd":0.0812,"ap":0.0847,"ap_sd":0.0348,"one_class_draw_fraction":0.36,"mean_events_per_draw":1.0,"effective_n_mean":20.0},"50":{"auroc":0.5964,"auroc_sd":0.0871,"ap":0.1008,"ap_sd":0.0348,"one_class_draw_fraction":0.0667,"mean_events_per_draw":2.56,"effective_n_mean":50.0},"100":{"auroc":0.6337,"auroc_sd":0.0698,"ap":0.1125,"ap_sd":0.0326,"one_class_draw_fraction":0.0,"mean_events_per_draw":5.6133,"effective_n_mean":100.0},"200":{"auroc":0.6672,"auroc_sd":0.0604,"ap":0.1298,"ap_sd":0.0417,"one_class_draw_fraction":0.0,"mean_events_per_draw":11.52,"effective_n_mean":200.0},"full":{"auroc":0.7301,"auroc_sd":0.0601,"ap":0.1717,"ap_sd":0.0264,"one_class_draw_fraction":0.0,"mean_events_per_draw":145.6,"effective_n_mean":2517.6}},"catchup_ap":"full","auc95_peak":"full"},"ctfm":{"ns":{"20":{"auroc":0.4993,"auroc_sd":0.0386,"ap":0.066,"ap_sd":0.0132,"one_class_draw_fraction":0.36,"mean_events_per_draw":1.0,"effective_n_mean":20.0},"50":{"auroc":0.5057,"auroc_sd":0.0436,"ap":0.0701,"ap_sd":0.0149,"one_class_draw_fraction":0.0667,"mean_events_per_draw":2.56,"effective_n_mean":50.0},"100":{"auroc":0.5174,"auroc_sd":0.0466,"ap":0.0758,"ap_sd":0.0207,"one_class_draw_fraction":0.0,"mean_events_per_draw":5.6133,"effective_n_mean":100.0},"200":{"auroc":0.5224,"auroc_sd":0.0462,"ap":0.0753,"ap_sd":0.0183,"one_class_draw_fraction":0.0,"mean_events_per_draw":11.52,"effective_n_mean":200.0},"full":{"auroc":0.6172,"auroc_sd":0.0414,"ap":0.1065,"ap_sd":0.0377,"one_class_draw_fraction":0.0,"mean_events_per_draw":145.6,"effective_n_mean":2517.6}},"catchup_ap":"full","auc95_peak":"full"},"fusion":{"ns":{"20":{"auroc":0.5558,"auroc_sd":0.0772,"ap":0.084,"ap_sd":0.0343,"one_class_draw_fraction":0.36,"mean_events_per_draw":1.0,"effective_n_mean":20.0},"50":{"auroc":0.5913,"auroc_sd":0.084,"ap":0.1002,"ap_sd":0.035,"one_class_draw_fraction":0.0667,"mean_events_per_draw":2.56,"effective_n_mean":50.0},"100":{"auroc":0.6277,"auroc_sd":0.0676,"ap":0.1121,"ap_sd":0.0322,"one_class_draw_fraction":0.0,"mean_events_per_draw":5.6133,"effective_n_mean":100.0},"200":{"auroc":0.6574,"auroc_sd":0.0599,"ap":0.1264,"ap_sd":0.036,"one_class_draw_fraction":0.0,"mean_events_per_draw":11.52,"effective_n_mean":200.0},"full":{"auroc":0.7407,"auroc_sd":0.0347,"ap":0.1753,"ap_sd":0.0112,"one_class_draw_fraction":0.0,"mean_events_per_draw":145.6,"effective_n_mean":2517.6}},"catchup_ap":"full","auc95_peak":"full"}}},"spleen":{"label":"Spleen","zs_fold_auroc":0.7008,"zs_fold_ap":0.238,"methods":{"merlin":{"ns":{"20":{"auroc":0.5986,"auroc_sd":0.0877,"ap":0.1767,"ap_sd":0.0564,"one_class_draw_fraction":0.08,"mean_events_per_draw":2.1733,"effective_n_mean":20.0},"50":{"auroc":0.6435,"auroc_sd":0.07,"ap":0.2091,"ap_sd":0.0502,"one_class_draw_fraction":0.0133,"mean_events_per_draw":5.3467,"effective_n_mean":50.0},"100":{"auroc":0.6716,"auroc_sd":0.0493,"ap":0.2339,"ap_sd":0.0506,"one_class_draw_fraction":0.0,"mean_events_per_draw":11.16,"effective_n_mean":100.0},"200":{"auroc":0.6956,"auroc_sd":0.0387,"ap":0.2648,"ap_sd":0.0474,"one_class_draw_fraction":0.0,"mean_events_per_draw":22.52,"effective_n_mean":200.0},"full":{"auroc":0.759,"auroc_sd":0.0159,"ap":0.3159,"ap_sd":0.0266,"one_class_draw_fraction":0.0,"mean_events_per_draw":283.2,"effective_n_mean":2517.6}},"catchup_ap":"full","auc95_peak":"full"},"ctfm":{"ns":{"20":{"auroc":0.5115,"auroc_sd":0.0376,"ap":0.1241,"ap_sd":0.0164,"one_class_draw_fraction":0.08,"mean_events_per_draw":2.1733,"effective_n_mean":20.0},"50":{"auroc":0.5155,"auroc_sd":0.0381,"ap":0.1237,"ap_sd":0.0143,"one_class_draw_fraction":0.0133,"mean_events_per_draw":5.3467,"effective_n_mean":50.0},"100":{"auroc":0.5331,"auroc_sd":0.0356,"ap":0.1332,"ap_sd":0.0151,"one_class_draw_fraction":0.0,"mean_events_per_draw":11.16,"effective_n_mean":100.0},"200":{"auroc":0.5602,"auroc_sd":0.0386,"ap":0.1429,"ap_sd":0.0194,"one_class_draw_fraction":0.0,"mean_events_per_draw":22.52,"effective_n_mean":200.0},"full":{"auroc":0.6891,"auroc_sd":0.0229,"ap":0.2376,"ap_sd":0.0258,"one_class_draw_fraction":0.0,"mean_events_per_draw":283.2,"effective_n_mean":2517.6}},"catchup_ap":"full","auc95_peak":"full"},"fusion":{"ns":{"20":{"auroc":0.5937,"auroc_sd":0.082,"ap":0.1707,"ap_sd":0.0511,"one_class_draw_fraction":0.08,"mean_events_per_draw":2.1733,"effective_n_mean":20.0},"50":{"auroc":0.6403,"auroc_sd":0.0675,"ap":0.2045,"ap_sd":0.0499,"one_class_draw_fraction":0.0133,"mean_events_per_draw":5.3467,"effective_n_mean":50.0},"100":{"auroc":0.671,"auroc_sd":0.051,"ap":0.2304,"ap_sd":0.0524,"one_class_draw_fraction":0.0,"mean_events_per_draw":11.16,"effective_n_mean":100.0},"200":{"auroc":0.6987,"auroc_sd":0.0376,"ap":0.2627,"ap_sd":0.0455,"one_class_draw_fraction":0.0,"mean_events_per_draw":22.52,"effective_n_mean":200.0},"full":{"auroc":0.7595,"auroc_sd":0.0153,"ap":0.3403,"ap_sd":0.0236,"one_class_draw_fraction":0.0,"mean_events_per_draw":283.2,"effective_n_mean":2517.6}},"catchup_ap":"full","auc95_peak":"full"}}},"any_injury":{"label":"Any injury","zs_fold_auroc":0.6202,"zs_fold_ap":0.3716,"methods":{"merlin":{"ns":{"20":{"auroc":0.6243,"auroc_sd":0.0582,"ap":0.3878,"ap_sd":0.0606,"one_class_draw_fraction":0.0,"mean_events_per_draw":5.28,"effective_n_mean":20.0},"50":{"auroc":0.6424,"auroc_sd":0.0452,"ap":0.4063,"ap_sd":0.0518,"one_class_draw_fraction":0.0,"mean_events_per_draw":13.1867,"effective_n_mean":50.0},"100":{"auroc":0.6657,"auroc_sd":0.0374,"ap":0.4388,"ap_sd":0.0478,"one_class_draw_fraction":0.0,"mean_events_per_draw":26.7333,"effective_n_mean":100.0},"200":{"auroc":0.6879,"auroc_sd":0.031,"ap":0.4644,"ap_sd":0.0396,"one_class_draw_fraction":0.0,"mean_events_per_draw":53.48,"effective_n_mean":200.0},"full":{"auroc":0.7127,"auroc_sd":0.014,"ap":0.4816,"ap_sd":0.0142,"one_class_draw_fraction":0.0,"mean_events_per_draw":684.0,"effective_n_mean":2517.6}},"catchup_ap":"200","auc95_peak":"200"},"ctfm":{"ns":{"20":{"auroc":0.5221,"auroc_sd":0.0317,"ap":0.2923,"ap_sd":0.023,"one_class_draw_fraction":0.0,"mean_events_per_draw":5.28,"effective_n_mean":20.0},"50":{"auroc":0.5376,"auroc_sd":0.0265,"ap":0.3017,"ap_sd":0.0212,"one_class_draw_fraction":0.0,"mean_events_per_draw":13.1867,"effective_n_mean":50.0},"100":{"auroc":0.5524,"auroc_sd":0.0293,"ap":0.3123,"ap_sd":0.0237,"one_class_draw_fraction":0.0,"mean_events_per_draw":26.7333,"effective_n_mean":100.0},"200":{"auroc":0.582,"auroc_sd":0.0242,"ap":0.3378,"ap_sd":0.0238,"one_class_draw_fraction":0.0,"mean_events_per_draw":53.48,"effective_n_mean":200.0},"full":{"auroc":0.7119,"auroc_sd":0.0207,"ap":0.4647,"ap_sd":0.0297,"one_class_draw_fraction":0.0,"mean_events_per_draw":684.0,"effective_n_mean":2517.6}},"catchup_ap":"full","auc95_peak":"full"},"fusion":{"ns":{"20":{"auroc":0.6224,"auroc_sd":0.0569,"ap":0.3843,"ap_sd":0.0605,"one_class_draw_fraction":0.0,"mean_events_per_draw":5.28,"effective_n_mean":20.0},"50":{"auroc":0.6456,"auroc_sd":0.0453,"ap":0.4088,"ap_sd":0.0489,"one_class_draw_fraction":0.0,"mean_events_per_draw":13.1867,"effective_n_mean":50.0},"100":{"auroc":0.6687,"auroc_sd":0.0384,"ap":0.4402,"ap_sd":0.0464,"one_class_draw_fraction":0.0,"mean_events_per_draw":26.7333,"effective_n_mean":100.0},"200":{"auroc":0.694,"auroc_sd":0.0286,"ap":0.4703,"ap_sd":0.0358,"one_class_draw_fraction":0.0,"mean_events_per_draw":53.48,"effective_n_mean":200.0},"full":{"auroc":0.7291,"auroc_sd":0.0226,"ap":0.5135,"ap_sd":0.0324,"one_class_draw_fraction":0.0,"mean_events_per_draw":684.0,"effective_n_mean":2517.6}},"catchup_ap":"full","auc95_peak":"200"}}}}},"queue":{"base":{"scenario":{"name":"base","arrivals_per_hour":6.0,"read_minutes":8.0,"score_latency_minutes":1.0},"n_streams_per_fold":500,"n_folds":5,"n_arrivals_per_stream":2000,"warmup_discarded":200,"agg":{"fifo":{"all":{"median":{"mean":10.3654,"mc_se":0.0346},"p90":{"mean":40.5534,"mc_se":0.1633},"mean":{"mean":16.0201,"mc_se":0.0563},"prop_gt30":{"mean":0.1724,"mc_se":0.0009}},"extravasation_positive":{"median":{"mean":10.4266,"mc_se":0.0482},"p90":{"mean":39.9411,"mc_se":0.1927},"mean":{"mean":16.0074,"mc_se":0.0657},"prop_gt30":{"mean":0.1721,"mc_se":0.0011}},"extravasation_negative":{"median":{"mean":10.3681,"mc_se":0.0347},"p90":{"mean":40.5516,"mc_se":0.1628},"mean":{"mean":16.021,"mc_se":0.0563},"prop_gt30":{"mean":0.1724,"mc_se":0.0009}},"other_injured":{"median":{"mean":10.3884,"mc_se":0.039},"p90":{"mean":40.445,"mc_se":0.1701},"mean":{"mean":16.0274,"mc_se":0.059},"prop_gt30":{"mean":0.1724,"mc_se":0.001}},"high_grade_solid_organ_positive":{"median":{"mean":10.3735,"mc_se":0.0452},"p90":{"mean":40.2601,"mc_se":0.1899},"mean":{"mean":16.0174,"mc_se":0.0638},"prop_gt30":{"mean":0.1728,"mc_se":0.0011}}},"zeroshot_extravasation":{"all":{"median":{"mean":6.3027,"mc_se":0.0128},"p90":{"mean":57.3997,"mc_se":0.1866},"mean":{"mean":16.0119,"mc_se":0.0563},"prop_gt30":{"mean":0.182,"mc_se":0.0007}},"extravasation_positive":{"median":{"mean":5.746,"mc_se":0.019},"p90":{"mean":47.1309,"mc_se":0.3102},"mean":{"mean":14.05,"mc_se":0.0672},"prop_gt30":{"mean":0.1488,"mc_se":0.001}},"extravasation_negative":{"median":{"mean":6.3472,"mc_se":0.0132},"p90":{"mean":57.7684,"mc_se":0.1821},"mean":{"mean":16.1454,"mc_se":0.0566},"prop_gt30":{"mean":0.1842,"mc_se":0.0007}},"other_injured":{"median":{"mean":5.5476,"mc_se":0.0127},"p90":{"mean":42.9906,"mc_se":0.2914},"mean":{"mean":13.0359,"mc_se":0.0568},"prop_gt30":{"mean":0.1312,"mc_se":0.0008}},"high_grade_solid_organ_positive":{"median":{"mean":5.2898,"mc_se":0.0156},"p90":{"mean":34.5367,"mc_se":0.3143},"mean":{"mean":11.655,"mc_se":0.0616},"prop_gt30":{"mean":0.1069,"mc_se":0.0008}}},"probe_extravasation_merlin":{"all":{"median":{"mean":6.297,"mc_se":0.0127},"p90":{"mean":57.359,"mc_se":0.1867},"mean":{"mean":16.012,"mc_se":0.0563},"prop_gt30":{"mean":0.1821,"mc_se":0.0007}},"extravasation_positive":{"median":{"mean":5.3723,"mc_se":0.0175},"p90":{"mean":38.5401,"mc_se":0.3335},"mean":{"mean":12.3758,"mc_se":0.0661},"prop_gt30":{"mean":0.1203,"mc_se":0.0009}},"extravasation_negative":{"median":{"mean":6.3764,"mc_se":0.0132},"p90":{"mean":58.0569,"mc_se":0.1782},"mean":{"mean":16.2593,"mc_se":0.0567},"prop_gt30":{"mean":0.1863,"mc_se":0.0008}},"other_injured":{"median":{"mean":5.671,"mc_se":0.013},"p90":{"mean":45.9507,"mc_se":0.2837},"mean":{"mean":13.5858,"mc_se":0.0578},"prop_gt30":{"mean":0.1405,"mc_se":0.0008}},"high_grade_solid_organ_positive":{"median":{"mean":5.3641,"mc_se":0.0159},"p90":{"mean":38.1088,"mc_se":0.3209},"mean":{"mean":12.2634,"mc_se":0.0628},"prop_gt30":{"mean":0.1184,"mc_se":0.0009}}},"probe_extravasation_ctfm":{"all":{"median":{"mean":6.2983,"mc_se":0.0128},"p90":{"mean":57.4045,"mc_se":0.1862},"mean":{"mean":16.0119,"mc_se":0.0563},"prop_gt30":{"mean":0.182,"mc_se":0.0007}},"extravasation_positive":{"median":{"mean":5.7969,"mc_se":0.0196},"p90":{"mean":45.9355,"mc_se":0.3102},"mean":{"mean":13.9425,"mc_se":0.0673},"prop_gt30":{"mean":0.1457,"mc_se":0.001}},"extravasation_negative":{"median":{"mean":6.3371,"mc_se":0.013},"p90":{"mean":57.8368,"mc_se":0.181},"mean":{"mean":16.1528,"mc_se":0.0565},"prop_gt30":{"mean":0.1845,"mc_se":0.0007}},"other_injured":{"median":{"mean":6.0096,"mc_se":0.0146},"p90":{"mean":51.9657,"mc_se":0.2481},"mean":{"mean":14.8749,"mc_se":0.0596},"prop_gt30":{"mean":0.1623,"mc_se":0.0008}},"high_grade_solid_organ_positive":{"median":{"mean":5.991,"mc_se":0.0196},"p90":{"mean":51.0179,"mc_se":0.2811},"mean":{"mean":14.8991,"mc_se":0.0677},"prop_gt30":{"mean":0.1627,"mc_se":0.001}}},"probe_extravasation_fusion":{"all":{"median":{"mean":6.3009,"mc_se":0.0127},"p90":{"mean":57.4002,"mc_se":0.1863},"mean":{"mean":16.0119,"mc_se":0.0563},"prop_gt30":{"mean":0.182,"mc_se":0.0007}},"extravasation_positive":{"median":{"mean":5.37,"mc_se":0.0172},"p90":{"mean":38.0543,"mc_se":0.3296},"mean":{"mean":12.2852,"mc_se":0.0649},"prop_gt30":{"mean":0.1183,"mc_se":0.0009}},"extravasation_negative":{"median":{"mean":6.3801,"mc_se":0.0132},"p90":{"mean":58.1267,"mc_se":0.1774},"mean":{"mean":16.2656,"mc_se":0.0567},"prop_gt30":{"mean":0.1864,"mc_se":0.0007}},"other_injured":{"median":{"mean":5.705,"mc_se":0.0131},"p90":{"mean":46.804,"mc_se":0.2787},"mean":{"mean":13.7425,"mc_se":0.0578},"prop_gt30":{"mean":0.1433,"mc_se":0.0008}},"high_grade_solid_organ_positive":{"median":{"mean":5.4174,"mc_se":0.0163},"p90":{"mean":39.1495,"mc_se":0.3246},"mean":{"mean":12.4574,"mc_se":0.0643},"prop_gt30":{"mean":0.1215,"mc_se":0.0009}}},"probe_high_grade_solid_organ_fusion":{"all":{"median":{"mean":6.3042,"mc_se":0.0129},"p90":{"mean":57.386,"mc_se":0.1863},"mean":{"mean":16.0119,"mc_se":0.0563},"prop_gt30":{"mean":0.182,"mc_se":0.0007}},"extravasation_positive":{"median":{"mean":5.6462,"mc_se":0.0191},"p90":{"mean":44.4149,"mc_se":0.32},"mean":{"mean":13.5477,"mc_se":0.0673},"prop_gt30":{"mean":0.1404,"mc_se":0.001}},"extravasation_negative":{"median":{"mean":6.3587,"mc_se":0.0133},"p90":{"mean":57.866,"mc_se":0.1808},"mean":{"mean":16.1796,"mc_se":0.0566},"prop_gt30":{"mean":0.1849,"mc_se":0.0007}},"other_injured":{"median":{"mean":5.1814,"mc_se":0.0113},"p90":{"mean":33.5814,"mc_se":0.2861},"mean":{"mean":11.3652,"mc_se":0.0541},"prop_gt30":{"mean":0.1038,"mc_se":0.0007}},"high_grade_solid_organ_positive":{"median":{"mean":4.7098,"mc_se":0.0129},"p90":{"mean":21.8563,"mc_se":0.2555},"mean":{"mean":9.0729,"mc_se":0.0554},"prop_gt30":{"mean":0.0672,"mc_se":0.0007}}}},"deltas":{"zeroshot_extravasation":{"all":{"median":{"mean_delta":-4.0626,"mc_se":0.0227},"p90":{"mean_delta":16.8463,"mc_se":0.1015},"mean":{"mean_delta":-0.0082,"mc_se":0.0003},"prop_gt30":{"mean_delta":0.0096,"mc_se":0.0002}},"extravasation_positive":{"median":{"mean_delta":-4.6807,"mc_se":0.039},"p90":{"mean_delta":7.1898,"mc_se":0.2147},"mean":{"mean_delta":-1.9574,"mc_se":0.0316},"prop_gt30":{"mean_delta":-0.0233,"mc_se":0.0008}},"extravasation_negative":{"median":{"mean_delta":-4.021,"mc_se":0.0227},"p90":{"mean_delta":17.2168,"mc_se":0.1002},"mean":{"mean_delta":0.1243,"mc_se":0.0022},"prop_gt30":{"mean_delta":0.0118,"mc_se":0.0002}},"other_injured":{"median":{"mean_delta":-4.8407,"mc_se":0.0301},"p90":{"mean_delta":2.5456,"mc_se":0.1681},"mean":{"mean_delta":-2.9915,"mc_se":0.0171},"prop_gt30":{"mean_delta":-0.0412,"mc_se":0.0005}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-5.0837,"mc_se":0.0368},"p90":{"mean_delta":-5.7234,"mc_se":0.1901},"mean":{"mean_delta":-4.3624,"mc_se":0.0265},"prop_gt30":{"mean_delta":-0.0659,"mc_se":0.0007}}},"probe_extravasation_merlin":{"all":{"median":{"mean_delta":-4.0684,"mc_se":0.0229},"p90":{"mean_delta":16.8056,"mc_se":0.101},"mean":{"mean_delta":-0.0081,"mc_se":0.0003},"prop_gt30":{"mean_delta":0.0097,"mc_se":0.0002}},"extravasation_positive":{"median":{"mean_delta":-5.0543,"mc_se":0.04},"p90":{"mean_delta":-1.401,"mc_se":0.2312},"mean":{"mean_delta":-3.6316,"mc_se":0.0335},"prop_gt30":{"mean_delta":-0.0519,"mc_se":0.0008}},"extravasation_negative":{"median":{"mean_delta":-3.9917,"mc_se":0.0227},"p90":{"mean_delta":17.5053,"mc_se":0.0986},"mean":{"mean_delta":0.2383,"mc_se":0.0023},"prop_gt30":{"mean_delta":0.0139,"mc_se":0.0002}},"other_injured":{"median":{"mean_delta":-4.7173,"mc_se":0.0299},"p90":{"mean_delta":5.5057,"mc_se":0.1663},"mean":{"mean_delta":-2.4416,"mc_se":0.0175},"prop_gt30":{"mean_delta":-0.0319,"mc_se":0.0005}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-5.0094,"mc_se":0.0367},"p90":{"mean_delta":-2.1514,"mc_se":0.2022},"mean":{"mean_delta":-3.754,"mc_se":0.0276},"prop_gt30":{"mean_delta":-0.0544,"mc_se":0.0007}}},"probe_extravasation_ctfm":{"all":{"median":{"mean_delta":-4.067,"mc_se":0.0228},"p90":{"mean_delta":16.8511,"mc_se":0.101},"mean":{"mean_delta":-0.0082,"mc_se":0.0003},"prop_gt30":{"mean_delta":0.0097,"mc_se":0.0002}},"extravasation_positive":{"median":{"mean_delta":-4.6297,"mc_se":0.0379},"p90":{"mean_delta":5.9944,"mc_se":0.2064},"mean":{"mean_delta":-2.0649,"mc_se":0.0289},"prop_gt30":{"mean_delta":-0.0264,"mc_se":0.0007}},"extravasation_negative":{"median":{"mean_delta":-4.031,"mc_se":0.0228},"p90":{"mean_delta":17.2852,"mc_se":0.0997},"mean":{"mean_delta":0.1318,"mc_se":0.002},"prop_gt30":{"mean_delta":0.0121,"mc_se":0.0002}},"other_injured":{"median":{"mean_delta":-4.3788,"mc_se":0.0284},"p90":{"mean_delta":11.5207,"mc_se":0.1439},"mean":{"mean_delta":-1.1525,"mc_se":0.0154},"prop_gt30":{"mean_delta":-0.0101,"mc_se":0.0004}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-4.3825,"mc_se":0.0346},"p90":{"mean_delta":10.7578,"mc_se":0.1879},"mean":{"mean_delta":-1.1184,"mc_se":0.0284},"prop_gt30":{"mean_delta":-0.0101,"mc_se":0.0007}}},"probe_extravasation_fusion":{"all":{"median":{"mean_delta":-4.0644,"mc_se":0.0228},"p90":{"mean_delta":16.8468,"mc_se":0.1011},"mean":{"mean_delta":-0.0082,"mc_se":0.0003},"prop_gt30":{"mean_delta":0.0097,"mc_se":0.0002}},"extravasation_positive":{"median":{"mean_delta":-5.0566,"mc_se":0.04},"p90":{"mean_delta":-1.8869,"mc_se":0.2226},"mean":{"mean_delta":-3.7222,"mc_se":0.0315},"prop_gt30":{"mean_delta":-0.0539,"mc_se":0.0008}},"extravasation_negative":{"median":{"mean_delta":-3.988,"mc_se":0.0227},"p90":{"mean_delta":17.5751,"mc_se":0.0986},"mean":{"mean_delta":0.2445,"mc_se":0.0022},"prop_gt30":{"mean_delta":0.014,"mc_se":0.0002}},"other_injured":{"median":{"mean_delta":-4.6833,"mc_se":0.0296},"p90":{"mean_delta":6.3589,"mc_se":0.1614},"mean":{"mean_delta":-2.2849,"mc_se":0.0159},"prop_gt30":{"mean_delta":-0.029,"mc_se":0.0005}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-4.9561,"mc_se":0.0366},"p90":{"mean_delta":-1.1106,"mc_se":0.2117},"mean":{"mean_delta":-3.5601,"mc_se":0.0297},"prop_gt30":{"mean_delta":-0.0513,"mc_se":0.0007}}},"probe_high_grade_solid_organ_fusion":{"all":{"median":{"mean_delta":-4.0611,"mc_se":0.0228},"p90":{"mean_delta":16.8325,"mc_se":0.1009},"mean":{"mean_delta":-0.0082,"mc_se":0.0003},"prop_gt30":{"mean_delta":0.0097,"mc_se":0.0002}},"extravasation_positive":{"median":{"mean_delta":-4.7804,"mc_se":0.0392},"p90":{"mean_delta":4.4738,"mc_se":0.2193},"mean":{"mean_delta":-2.4597,"mc_se":0.0323},"prop_gt30":{"mean_delta":-0.0317,"mc_se":0.0008}},"extravasation_negative":{"median":{"mean_delta":-4.0094,"mc_se":0.0226},"p90":{"mean_delta":17.3144,"mc_se":0.0998},"mean":{"mean_delta":0.1586,"mc_se":0.0022},"prop_gt30":{"mean_delta":0.0125,"mc_se":0.0002}},"other_injured":{"median":{"mean_delta":-5.2069,"mc_se":0.0312},"p90":{"mean_delta":-6.8636,"mc_se":0.1535},"mean":{"mean_delta":-4.6623,"mc_se":0.0172},"prop_gt30":{"mean_delta":-0.0685,"mc_se":0.0005}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-5.6637,"mc_se":0.0389},"p90":{"mean_delta":-18.4038,"mc_se":0.1413},"mean":{"mean_delta":-6.9445,"mc_se":0.0282},"prop_gt30":{"mean_delta":-0.1056,"mc_se":0.0007}}}}},"stress":{"rate_4.5_per_hour":{"scenario":{"name":"rate_4.5_per_hour","arrivals_per_hour":4.5,"read_minutes":8.0,"score_latency_minutes":1.0},"n_streams_per_fold":200,"n_folds":5,"n_arrivals_per_stream":2000,"warmup_discarded":200,"agg":{"fifo":{"all":{"median":{"mean":2.9853,"mc_se":0.0176},"p90":{"mean":16.8866,"mc_se":0.0521},"mean":{"mean":6.0166,"mc_se":0.0188},"prop_gt30":{"mean":0.0212,"mc_se":0.0003}},"extravasation_positive":{"median":{"mean":2.8725,"mc_se":0.0415},"p90":{"mean":16.5648,"mc_se":0.0892},"mean":{"mean":5.9801,"mc_se":0.03},"prop_gt30":{"mean":0.0206,"mc_se":0.0005}},"extravasation_negative":{"median":{"mean":2.9889,"mc_se":0.0179},"p90":{"mean":16.8857,"mc_se":0.0527},"mean":{"mean":6.0189,"mc_se":0.0189},"prop_gt30":{"mean":0.0213,"mc_se":0.0003}},"other_injured":{"median":{"mean":2.9741,"mc_se":0.0263},"p90":{"mean":16.8516,"mc_se":0.0659},"mean":{"mean":6.0252,"mc_se":0.0227},"prop_gt30":{"mean":0.0213,"mc_se":0.0004}},"high_grade_solid_organ_positive":{"median":{"mean":2.9286,"mc_se":0.0366},"p90":{"mean":16.7756,"mc_se":0.082},"mean":{"mean":6.0242,"mc_se":0.0275},"prop_gt30":{"mean":0.0211,"mc_se":0.0005}}},"zeroshot_extravasation":{"all":{"median":{"mean":2.3062,"mc_se":0.0115},"p90":{"mean":15.5108,"mc_se":0.0485},"mean":{"mean":6.0138,"mc_se":0.0188},"prop_gt30":{"mean":0.0412,"mc_se":0.0003}},"extravasation_positive":{"median":{"mean":2.1659,"mc_se":0.0286},"p90":{"mean":12.9091,"mc_se":0.109},"mean":{"mean":5.3271,"mc_se":0.0341},"prop_gt30":{"mean":0.0315,"mc_se":0.0006}},"extravasation_negative":{"median":{"mean":2.3152,"mc_se":0.0117},"p90":{"mean":15.6652,"mc_se":0.0497},"mean":{"mean":6.0605,"mc_se":0.019},"prop_gt30":{"mean":0.0419,"mc_se":0.0003}},"other_injured":{"median":{"mean":2.1879,"mc_se":0.0163},"p90":{"mean":11.9993,"mc_se":0.0612},"mean":{"mean":4.9771,"mc_se":0.0206},"prop_gt30":{"mean":0.025,"mc_se":0.0003}},"high_grade_solid_organ_positive":{"median":{"mean":2.1286,"mc_se":0.0232},"p90":{"mean":10.5338,"mc_se":0.0694},"mean":{"mean":4.5079,"mc_se":0.0247},"prop_gt30":{"mean":0.0177,"mc_se":0.0004}}},"probe_extravasation_merlin":{"all":{"median":{"mean":2.3035,"mc_se":0.0115},"p90":{"mean":15.5212,"mc_se":0.0475},"mean":{"mean":6.0138,"mc_se":0.0188},"prop_gt30":{"mean":0.0412,"mc_se":0.0003}},"extravasation_positive":{"median":{"mean":2.0964,"mc_se":0.0271},"p90":{"mean":11.0681,"mc_se":0.0904},"mean":{"mean":4.752,"mc_se":0.0301},"prop_gt30":{"mean":0.0226,"mc_se":0.0005}},"extravasation_negative":{"median":{"mean":2.3178,"mc_se":0.0118},"p90":{"mean":15.808,"mc_se":0.0503},"mean":{"mean":6.0994,"mc_se":0.0192},"prop_gt30":{"mean":0.0425,"mc_se":0.0003}},"other_injured":{"median":{"mean":2.2047,"mc_se":0.0165},"p90":{"mean":12.756,"mc_se":0.0618},"mean":{"mean":5.1753,"mc_se":0.0208},"prop_gt30":{"mean":0.0281,"mc_se":0.0003}},"high_grade_solid_organ_positive":{"median":{"mean":2.1268,"mc_se":0.023},"p90":{"mean":11.1097,"mc_se":0.0795},"mean":{"mean":4.728,"mc_se":0.0256},"prop_gt30":{"mean":0.0214,"mc_se":0.0004}}},"probe_extravasation_ctfm":{"all":{"median":{"mean":2.3039,"mc_se":0.0114},"p90":{"mean":15.4957,"mc_se":0.0478},"mean":{"mean":6.0138,"mc_se":0.0188},"prop_gt30":{"mean":0.0412,"mc_se":0.0003}},"extravasation_positive":{"median":{"mean":2.1563,"mc_se":0.0284},"p90":{"mean":12.9819,"mc_se":0.1046},"mean":{"mean":5.277,"mc_se":0.0325},"prop_gt30":{"mean":0.0298,"mc_se":0.0006}},"extravasation_negative":{"median":{"mean":2.3111,"mc_se":0.0117},"p90":{"mean":15.6563,"mc_se":0.0501},"mean":{"mean":6.064,"mc_se":0.0191},"prop_gt30":{"mean":0.042,"mc_se":0.0003}},"other_injured":{"median":{"mean":2.2577,"mc_se":0.0173},"p90":{"mean":14.1576,"mc_se":0.0666},"mean":{"mean":5.5988,"mc_se":0.0232},"prop_gt30":{"mean":0.0344,"mc_se":0.0004}},"high_grade_solid_organ_positive":{"median":{"mean":2.2264,"mc_se":0.0248},"p90":{"mean":14.0459,"mc_se":0.1011},"mean":{"mean":5.6162,"mc_se":0.0309},"prop_gt30":{"mean":0.0351,"mc_se":0.0005}}},"probe_extravasation_fusion":{"all":{"median":{"mean":2.3022,"mc_se":0.0114},"p90":{"mean":15.5195,"mc_se":0.0476},"mean":{"mean":6.0139,"mc_se":0.0188},"prop_gt30":{"mean":0.0412,"mc_se":0.0003}},"extravasation_positive":{"median":{"mean":2.1035,"mc_se":0.0274},"p90":{"mean":10.9778,"mc_se":0.0849},"mean":{"mean":4.7262,"mc_se":0.0285},"prop_gt30":{"mean":0.0221,"mc_se":0.0005}},"extravasation_negative":{"median":{"mean":2.315,"mc_se":0.0117},"p90":{"mean":15.8112,"mc_se":0.0506},"mean":{"mean":6.1012,"mc_se":0.0192},"prop_gt30":{"mean":0.0425,"mc_se":0.0003}},"other_injured":{"median":{"mean":2.2063,"mc_se":0.0165},"p90":{"mean":12.9251,"mc_se":0.0605},"mean":{"mean":5.2336,"mc_se":0.021},"prop_gt30":{"mean":0.029,"mc_se":0.0003}},"high_grade_solid_organ_positive":{"median":{"mean":2.1323,"mc_se":0.0232},"p90":{"mean":11.3107,"mc_se":0.0824},"mean":{"mean":4.7937,"mc_se":0.0269},"prop_gt30":{"mean":0.0226,"mc_se":0.0004}}},"probe_high_grade_solid_organ_fusion":{"all":{"median":{"mean":2.3035,"mc_se":0.0115},"p90":{"mean":15.5154,"mc_se":0.0479},"mean":{"mean":6.0137,"mc_se":0.0188},"prop_gt30":{"mean":0.0412,"mc_se":0.0003}},"extravasation_positive":{"median":{"mean":2.1407,"mc_se":0.0279},"p90":{"mean":12.2753,"mc_se":0.099},"mean":{"mean":5.1362,"mc_se":0.0319},"prop_gt30":{"mean":0.0284,"mc_se":0.0005}},"extravasation_negative":{"median":{"mean":2.3136,"mc_se":0.0117},"p90":{"mean":15.702,"mc_se":0.0499},"mean":{"mean":6.0732,"mc_se":0.019},"prop_gt30":{"mean":0.0421,"mc_se":0.0003}},"other_injured":{"median":{"mean":2.1178,"mc_se":0.0154},"p90":{"mean":9.8601,"mc_se":0.0487},"mean":{"mean":4.4182,"mc_se":0.0169},"prop_gt30":{"mean":0.0172,"mc_se":0.0003}},"high_grade_solid_organ_positive":{"median":{"mean":2.015,"mc_se":0.021},"p90":{"mean":8.2291,"mc_se":0.0277},"mean":{"mean":3.6592,"mc_se":0.0176},"prop_gt30":{"mean":0.0074,"mc_se":0.0002}}}},"deltas":{"zeroshot_extravasation":{"all":{"median":{"mean_delta":-0.6791,"mc_se":0.0072},"p90":{"mean_delta":-1.3758,"mc_se":0.0216},"mean":{"mean_delta":-0.0028,"mc_se":0.0003},"prop_gt30":{"mean_delta":0.02,"mc_se":0.0002}},"extravasation_positive":{"median":{"mean_delta":-0.7066,"mc_se":0.0193},"p90":{"mean_delta":-3.6557,"mc_se":0.1025},"mean":{"mean_delta":-0.653,"mc_se":0.0243},"prop_gt30":{"mean_delta":0.0109,"mc_se":0.0006}},"extravasation_negative":{"median":{"mean_delta":-0.6737,"mc_se":0.0073},"p90":{"mean_delta":-1.2205,"mc_se":0.0223},"mean":{"mean_delta":0.0416,"mc_se":0.0017},"prop_gt30":{"mean_delta":0.0206,"mc_se":0.0002}},"other_injured":{"median":{"mean_delta":-0.7862,"mc_se":0.013},"p90":{"mean_delta":-4.8523,"mc_se":0.0591},"mean":{"mean_delta":-1.0482,"mc_se":0.0141},"prop_gt30":{"mean_delta":0.0037,"mc_se":0.0003}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-0.8,"mc_se":0.0184},"p90":{"mean_delta":-6.2418,"mc_se":0.0803},"mean":{"mean_delta":-1.5163,"mc_se":0.0206},"prop_gt30":{"mean_delta":-0.0034,"mc_se":0.0005}}},"probe_extravasation_merlin":{"all":{"median":{"mean_delta":-0.6818,"mc_se":0.0072},"p90":{"mean_delta":-1.3654,"mc_se":0.0219},"mean":{"mean_delta":-0.0027,"mc_se":0.0002},"prop_gt30":{"mean_delta":0.02,"mc_se":0.0002}},"extravasation_positive":{"median":{"mean_delta":-0.7761,"mc_se":0.0202},"p90":{"mean_delta":-5.4967,"mc_se":0.0948},"mean":{"mean_delta":-1.228,"mc_se":0.0248},"prop_gt30":{"mean_delta":0.002,"mc_se":0.0006}},"extravasation_negative":{"median":{"mean_delta":-0.6711,"mc_se":0.0073},"p90":{"mean_delta":-1.0777,"mc_se":0.0231},"mean":{"mean_delta":0.0805,"mc_se":0.0017},"prop_gt30":{"mean_delta":0.0212,"mc_se":0.0002}},"other_injured":{"median":{"mean_delta":-0.7694,"mc_se":0.0127},"p90":{"mean_delta":-4.0956,"mc_se":0.0592},"mean":{"mean_delta":-0.8499,"mc_se":0.014},"prop_gt30":{"mean_delta":0.0067,"mc_se":0.0003}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-0.8018,"mc_se":0.0187},"p90":{"mean_delta":-5.6659,"mc_se":0.0885},"mean":{"mean_delta":-1.2963,"mc_se":0.022},"prop_gt30":{"mean_delta":0.0002,"mc_se":0.0005}}},"probe_extravasation_ctfm":{"all":{"median":{"mean_delta":-0.6814,"mc_se":0.0072},"p90":{"mean_delta":-1.3909,"mc_se":0.022},"mean":{"mean_delta":-0.0028,"mc_se":0.0002},"prop_gt30":{"mean_delta":0.02,"mc_se":0.0002}},"extravasation_positive":{"median":{"mean_delta":-0.7163,"mc_se":0.0197},"p90":{"mean_delta":-3.583,"mc_se":0.1038},"mean":{"mean_delta":-0.7031,"mc_se":0.0245},"prop_gt30":{"mean_delta":0.0092,"mc_se":0.0006}},"extravasation_negative":{"median":{"mean_delta":-0.6778,"mc_se":0.0073},"p90":{"mean_delta":-1.2294,"mc_se":0.0231},"mean":{"mean_delta":0.0451,"mc_se":0.0017},"prop_gt30":{"mean_delta":0.0207,"mc_se":0.0002}},"other_injured":{"median":{"mean_delta":-0.7164,"mc_se":0.0122},"p90":{"mean_delta":-2.694,"mc_se":0.0551},"mean":{"mean_delta":-0.4265,"mc_se":0.0133},"prop_gt30":{"mean_delta":0.0131,"mc_se":0.0003}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-0.7022,"mc_se":0.0172},"p90":{"mean_delta":-2.7297,"mc_se":0.0963},"mean":{"mean_delta":-0.408,"mc_se":0.023},"prop_gt30":{"mean_delta":0.0139,"mc_se":0.0005}}},"probe_extravasation_fusion":{"all":{"median":{"mean_delta":-0.683,"mc_se":0.0072},"p90":{"mean_delta":-1.3671,"mc_se":0.0217},"mean":{"mean_delta":-0.0027,"mc_se":0.0002},"prop_gt30":{"mean_delta":0.02,"mc_se":0.0002}},"extravasation_positive":{"median":{"mean_delta":-0.769,"mc_se":0.0202},"p90":{"mean_delta":-5.587,"mc_se":0.0937},"mean":{"mean_delta":-1.2539,"mc_se":0.024},"prop_gt30":{"mean_delta":0.0015,"mc_se":0.0005}},"extravasation_negative":{"median":{"mean_delta":-0.6738,"mc_se":0.0074},"p90":{"mean_delta":-1.0745,"mc_se":0.0228},"mean":{"mean_delta":0.0823,"mc_se":0.0016},"prop_gt30":{"mean_delta":0.0212,"mc_se":0.0002}},"other_injured":{"median":{"mean_delta":-0.7678,"mc_se":0.0128},"p90":{"mean_delta":-3.9265,"mc_se":0.0562},"mean":{"mean_delta":-0.7916,"mc_se":0.0134},"prop_gt30":{"mean_delta":0.0077,"mc_se":0.0003}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-0.7963,"mc_se":0.0185},"p90":{"mean_delta":-5.4649,"mc_se":0.0913},"mean":{"mean_delta":-1.2305,"mc_se":0.0231},"prop_gt30":{"mean_delta":0.0015,"mc_se":0.0005}}},"probe_high_grade_solid_organ_fusion":{"all":{"median":{"mean_delta":-0.6818,"mc_se":0.0072},"p90":{"mean_delta":-1.3712,"mc_se":0.0217},"mean":{"mean_delta":-0.0029,"mc_se":0.0003},"prop_gt30":{"mean_delta":0.0199,"mc_se":0.0002}},"extravasation_positive":{"median":{"mean_delta":-0.7318,"mc_se":0.0196},"p90":{"mean_delta":-4.2895,"mc_se":0.0997},"mean":{"mean_delta":-0.8438,"mc_se":0.0235},"prop_gt30":{"mean_delta":0.0079,"mc_se":0.0006}},"extravasation_negative":{"median":{"mean_delta":-0.6753,"mc_se":0.0073},"p90":{"mean_delta":-1.1837,"mc_se":0.023},"mean":{"mean_delta":0.0543,"mc_se":0.0016},"prop_gt30":{"mean_delta":0.0208,"mc_se":0.0002}},"other_injured":{"median":{"mean_delta":-0.8563,"mc_se":0.0138},"p90":{"mean_delta":-6.9915,"mc_se":0.055},"mean":{"mean_delta":-1.607,"mc_se":0.014},"prop_gt30":{"mean_delta":-0.0042,"mc_se":0.0003}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-0.9137,"mc_se":0.0203},"p90":{"mean_delta":-8.5465,"mc_se":0.0759},"mean":{"mean_delta":-2.365,"mc_se":0.0208},"prop_gt30":{"mean_delta":-0.0138,"mc_se":0.0005}}}}},"rate_7.0_per_hour":{"scenario":{"name":"rate_7.0_per_hour","arrivals_per_hour":7.0,"read_minutes":8.0,"score_latency_minutes":1.0},"n_streams_per_fold":200,"n_folds":5,"n_arrivals_per_stream":2000,"warmup_discarded":200,"agg":{"fifo":{"all":{"median":{"mean":41.8697,"mc_se":0.6638},"p90":{"mean":124.1383,"mc_se":1.6178},"mean":{"mean":54.1375,"mc_se":0.7269},"prop_gt30":{"mean":0.5676,"mc_se":0.0036}},"extravasation_positive":{"median":{"mean":42.1025,"mc_se":0.7052},"p90":{"mean":122.793,"mc_se":1.6765},"mean":{"mean":54.0891,"mc_se":0.7533},"prop_gt30":{"mean":0.5659,"mc_se":0.0038}},"extravasation_negative":{"median":{"mean":41.8705,"mc_se":0.6637},"p90":{"mean":124.1516,"mc_se":1.6166},"mean":{"mean":54.1405,"mc_se":0.726},"prop_gt30":{"mean":0.5677,"mc_se":0.0036}},"other_injured":{"median":{"mean":41.7562,"mc_se":0.6676},"p90":{"mean":123.7529,"mc_se":1.6245},"mean":{"mean":54.0869,"mc_se":0.7309},"prop_gt30":{"mean":0.5676,"mc_se":0.0036}},"high_grade_solid_organ_positive":{"median":{"mean":41.8625,"mc_se":0.6793},"p90":{"mean":122.8239,"mc_se":1.6387},"mean":{"mean":53.9477,"mc_se":0.7369},"prop_gt30":{"mean":0.5668,"mc_se":0.0038}}},"zeroshot_extravasation":{"all":{"median":{"mean":43.3894,"mc_se":0.8221},"p90":{"mean":125.0456,"mc_se":1.5879},"mean":{"mean":54.1261,"mc_se":0.7269},"prop_gt30":{"mean":0.5336,"mc_se":0.0035}},"extravasation_positive":{"median":{"mean":36.5405,"mc_se":0.9073},"p90":{"mean":123.7606,"mc_se":1.6439},"mean":{"mean":51.4843,"mc_se":0.7717},"prop_gt30":{"mean":0.4896,"mc_se":0.004}},"extravasation_negative":{"median":{"mean":43.9264,"mc_se":0.8175},"p90":{"mean":125.0614,"mc_se":1.5867},"mean":{"mean":54.3059,"mc_se":0.7249},"prop_gt30":{"mean":0.5366,"mc_se":0.0035}},"other_injured":{"median":{"mean":33.3259,"mc_se":0.8711},"p90":{"mean":124.4694,"mc_se":1.6},"mean":{"mean":50.4315,"mc_se":0.7494},"prop_gt30":{"mean":0.4723,"mc_se":0.0039}},"high_grade_solid_organ_positive":{"median":{"mean":29.9692,"mc_se":0.8857},"p90":{"mean":123.3798,"mc_se":1.6201},"mean":{"mean":48.6974,"mc_se":0.7661},"prop_gt30":{"mean":0.4451,"mc_se":0.0041}}},"probe_extravasation_merlin":{"all":{"median":{"mean":43.3808,"mc_se":0.8228},"p90":{"mean":125.0474,"mc_se":1.5879},"mean":{"mean":54.1255,"mc_se":0.7269},"prop_gt30":{"mean":0.5337,"mc_se":0.0035}},"extravasation_positive":{"median":{"mean":31.0303,"mc_se":0.9091},"p90":{"mean":123.568,"mc_se":1.6514},"mean":{"mean":49.3737,"mc_se":0.7825},"prop_gt30":{"mean":0.4548,"mc_se":0.0042}},"extravasation_negative":{"median":{"mean":44.3181,"mc_se":0.8149},"p90":{"mean":125.0733,"mc_se":1.5864},"mean":{"mean":54.4475,"mc_se":0.7242},"prop_gt30":{"mean":0.539,"mc_se":0.0035}},"other_injured":{"median":{"mean":35.2437,"mc_se":0.8693},"p90":{"mean":124.5187,"mc_se":1.5988},"mean":{"mean":51.0827,"mc_se":0.7448},"prop_gt30":{"mean":0.4831,"mc_se":0.0038}},"high_grade_solid_organ_positive":{"median":{"mean":31.1065,"mc_se":0.889},"p90":{"mean":123.4215,"mc_se":1.6189},"mean":{"mean":49.1848,"mc_se":0.7628},"prop_gt30":{"mean":0.4533,"mc_se":0.0041}}},"probe_extravasation_ctfm":{"all":{"median":{"mean":43.3774,"mc_se":0.822},"p90":{"mean":125.0351,"mc_se":1.5883},"mean":{"mean":54.1264,"mc_se":0.7269},"prop_gt30":{"mean":0.5338,"mc_se":0.0035}},"extravasation_positive":{"median":{"mean":36.9747,"mc_se":0.8985},"p90":{"mean":123.8019,"mc_se":1.6433},"mean":{"mean":51.6796,"mc_se":0.7673},"prop_gt30":{"mean":0.4915,"mc_se":0.0039}},"extravasation_negative":{"median":{"mean":43.8894,"mc_se":0.8184},"p90":{"mean":125.0472,"mc_se":1.5871},"mean":{"mean":54.2926,"mc_se":0.7252},"prop_gt30":{"mean":0.5366,"mc_se":0.0035}},"other_injured":{"median":{"mean":39.6185,"mc_se":0.8506},"p90":{"mean":124.6321,"mc_se":1.5954},"mean":{"mean":52.7654,"mc_se":0.7381},"prop_gt30":{"mean":0.5108,"mc_se":0.0037}},"high_grade_solid_organ_positive":{"median":{"mean":39.1076,"mc_se":0.8705},"p90":{"mean":123.749,"mc_se":1.6083},"mean":{"mean":52.5279,"mc_se":0.7447},"prop_gt30":{"mean":0.5087,"mc_se":0.0038}}},"probe_extravasation_fusion":{"all":{"median":{"mean":43.3798,"mc_se":0.8226},"p90":{"mean":125.0367,"mc_se":1.5882},"mean":{"mean":54.1255,"mc_se":0.7269},"prop_gt30":{"mean":0.5337,"mc_se":0.0035}},"extravasation_positive":{"median":{"mean":31.2094,"mc_se":0.9089},"p90":{"mean":123.5278,"mc_se":1.6525},"mean":{"mean":49.396,"mc_se":0.7823},"prop_gt30":{"mean":0.4557,"mc_se":0.0042}},"extravasation_negative":{"median":{"mean":44.3297,"mc_se":0.8148},"p90":{"mean":125.0605,"mc_se":1.5867},"mean":{"mean":54.4464,"mc_se":0.7242},"prop_gt30":{"mean":0.539,"mc_se":0.0035}},"other_injured":{"median":{"mean":35.5936,"mc_se":0.867},"p90":{"mean":124.5185,"mc_se":1.5985},"mean":{"mean":51.2643,"mc_se":0.7439},"prop_gt30":{"mean":0.486,"mc_se":0.0038}},"high_grade_solid_organ_positive":{"median":{"mean":31.6983,"mc_se":0.8878},"p90":{"mean":123.4379,"mc_se":1.6182},"mean":{"mean":49.4998,"mc_se":0.7617},"prop_gt30":{"mean":0.4582,"mc_se":0.0041}}},"probe_high_grade_solid_organ_fusion":{"all":{"median":{"mean":43.3611,"mc_se":0.8219},"p90":{"mean":125.0473,"mc_se":1.5879},"mean":{"mean":54.1253,"mc_se":0.7269},"prop_gt30":{"mean":0.534,"mc_se":0.0035}},"extravasation_positive":{"median":{"mean":34.883,"mc_se":0.9081},"p90":{"mean":123.7246,"mc_se":1.6457},"mean":{"mean":50.8734,"mc_se":0.7733},"prop_gt30":{"mean":0.4799,"mc_se":0.004}},"extravasation_negative":{"median":{"mean":44.0413,"mc_se":0.8163},"p90":{"mean":125.0716,"mc_se":1.5865},"mean":{"mean":54.3462,"mc_se":0.7248},"prop_gt30":{"mean":0.5377,"mc_se":0.0035}},"other_injured":{"median":{"mean":28.0289,"mc_se":0.8666},"p90":{"mean":124.2145,"mc_se":1.6081},"mean":{"mean":48.1421,"mc_se":0.7596},"prop_gt30":{"mean":0.4355,"mc_se":0.004}},"high_grade_solid_organ_positive":{"median":{"mean":22.3552,"mc_se":0.8461},"p90":{"mean":122.4172,"mc_se":1.6537},"mean":{"mean":44.7558,"mc_se":0.7808},"prop_gt30":{"mean":0.3828,"mc_se":0.0043}}}},"deltas":{"zeroshot_extravasation":{"all":{"median":{"mean_delta":1.5197,"mc_se":0.2955},"p90":{"mean_delta":0.9074,"mc_se":0.0701},"mean":{"mean_delta":-0.0114,"mc_se":0.0005},"prop_gt30":{"mean_delta":-0.034,"mc_se":0.0005}},"extravasation_positive":{"median":{"mean_delta":-5.5621,"mc_se":0.338},"p90":{"mean_delta":0.9676,"mc_se":0.0916},"mean":{"mean_delta":-2.6049,"mc_se":0.0625},"prop_gt30":{"mean_delta":-0.0763,"mc_se":0.0014}},"extravasation_negative":{"median":{"mean_delta":2.0559,"mc_se":0.2956},"p90":{"mean_delta":0.9098,"mc_se":0.0703},"mean":{"mean_delta":0.1654,"mc_se":0.0043},"prop_gt30":{"mean_delta":-0.0311,"mc_se":0.0005}},"other_injured":{"median":{"mean_delta":-8.4303,"mc_se":0.2936},"p90":{"mean_delta":0.7165,"mc_se":0.0638},"mean":{"mean_delta":-3.6554,"mc_se":0.0372},"prop_gt30":{"mean_delta":-0.0952,"mc_se":0.001}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-11.8933,"mc_se":0.3095},"p90":{"mean_delta":0.5559,"mc_se":0.0678},"mean":{"mean_delta":-5.2503,"mc_se":0.0593},"prop_gt30":{"mean_delta":-0.1217,"mc_se":0.0014}}},"probe_extravasation_merlin":{"all":{"median":{"mean_delta":1.5111,"mc_se":0.2962},"p90":{"mean_delta":0.9092,"mc_se":0.0697},"mean":{"mean_delta":-0.012,"mc_se":0.0005},"prop_gt30":{"mean_delta":-0.0339,"mc_se":0.0005}},"extravasation_positive":{"median":{"mean_delta":-11.0722,"mc_se":0.3174},"p90":{"mean_delta":0.775,"mc_se":0.0782},"mean":{"mean_delta":-4.7154,"mc_se":0.0671},"prop_gt30":{"mean_delta":-0.1111,"mc_se":0.0016}},"extravasation_negative":{"median":{"mean_delta":2.4476,"mc_se":0.2962},"p90":{"mean_delta":0.9217,"mc_se":0.0704},"mean":{"mean_delta":0.307,"mc_se":0.0046},"prop_gt30":{"mean_delta":-0.0286,"mc_se":0.0005}},"other_injured":{"median":{"mean_delta":-6.5125,"mc_se":0.3022},"p90":{"mean_delta":0.7658,"mc_se":0.0662},"mean":{"mean_delta":-3.0042,"mc_se":0.0359},"prop_gt30":{"mean_delta":-0.0845,"mc_se":0.0009}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-10.756,"mc_se":0.3184},"p90":{"mean_delta":0.5976,"mc_se":0.0681},"mean":{"mean_delta":-4.7629,"mc_se":0.0605},"prop_gt30":{"mean_delta":-0.1135,"mc_se":0.0014}}},"probe_extravasation_ctfm":{"all":{"median":{"mean_delta":1.5077,"mc_se":0.2954},"p90":{"mean_delta":0.8969,"mc_se":0.0694},"mean":{"mean_delta":-0.0111,"mc_se":0.0005},"prop_gt30":{"mean_delta":-0.0338,"mc_se":0.0005}},"extravasation_positive":{"median":{"mean_delta":-5.1278,"mc_se":0.3236},"p90":{"mean_delta":1.0089,"mc_se":0.0861},"mean":{"mean_delta":-2.4095,"mc_se":0.0552},"prop_gt30":{"mean_delta":-0.0744,"mc_se":0.0013}},"extravasation_negative":{"median":{"mean_delta":2.0189,"mc_se":0.297},"p90":{"mean_delta":0.8956,"mc_se":0.0696},"mean":{"mean_delta":0.152,"mc_se":0.0038},"prop_gt30":{"mean_delta":-0.031,"mc_se":0.0005}},"other_injured":{"median":{"mean_delta":-2.1377,"mc_se":0.3061},"p90":{"mean_delta":0.8792,"mc_se":0.0716},"mean":{"mean_delta":-1.3215,"mc_se":0.0293},"prop_gt30":{"mean_delta":-0.0568,"mc_se":0.0008}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-2.7549,"mc_se":0.336},"p90":{"mean_delta":0.9251,"mc_se":0.0827},"mean":{"mean_delta":-1.4198,"mc_se":0.0552},"prop_gt30":{"mean_delta":-0.0581,"mc_se":0.0013}}},"probe_extravasation_fusion":{"all":{"median":{"mean_delta":1.5101,"mc_se":0.296},"p90":{"mean_delta":0.8985,"mc_se":0.0693},"mean":{"mean_delta":-0.012,"mc_se":0.0005},"prop_gt30":{"mean_delta":-0.0339,"mc_se":0.0005}},"extravasation_positive":{"median":{"mean_delta":-10.8932,"mc_se":0.316},"p90":{"mean_delta":0.7348,"mc_se":0.0727},"mean":{"mean_delta":-4.6932,"mc_se":0.0653},"prop_gt30":{"mean_delta":-0.1102,"mc_se":0.0015}},"extravasation_negative":{"median":{"mean_delta":2.4592,"mc_se":0.2966},"p90":{"mean_delta":0.9089,"mc_se":0.0699},"mean":{"mean_delta":0.3059,"mc_se":0.0045},"prop_gt30":{"mean_delta":-0.0287,"mc_se":0.0005}},"other_injured":{"median":{"mean_delta":-6.1627,"mc_se":0.3002},"p90":{"mean_delta":0.7656,"mc_se":0.0682},"mean":{"mean_delta":-2.8226,"mc_se":0.0324},"prop_gt30":{"mean_delta":-0.0816,"mc_se":0.0009}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-10.1642,"mc_se":0.3197},"p90":{"mean_delta":0.614,"mc_se":0.0727},"mean":{"mean_delta":-4.4479,"mc_se":0.0631},"prop_gt30":{"mean_delta":-0.1086,"mc_se":0.0014}}},"probe_high_grade_solid_organ_fusion":{"all":{"median":{"mean_delta":1.4914,"mc_se":0.2949},"p90":{"mean_delta":0.909,"mc_se":0.0696},"mean":{"mean_delta":-0.0122,"mc_se":0.0005},"prop_gt30":{"mean_delta":-0.0335,"mc_se":0.0005}},"extravasation_positive":{"median":{"mean_delta":-7.2196,"mc_se":0.3291},"p90":{"mean_delta":0.9316,"mc_se":0.0876},"mean":{"mean_delta":-3.2157,"mc_se":0.0631},"prop_gt30":{"mean_delta":-0.086,"mc_se":0.0014}},"extravasation_negative":{"median":{"mean_delta":2.1708,"mc_se":0.2955},"p90":{"mean_delta":0.92,"mc_se":0.0699},"mean":{"mean_delta":0.2057,"mc_se":0.0043},"prop_gt30":{"mean_delta":-0.03,"mc_se":0.0005}},"other_injured":{"median":{"mean_delta":-13.7273,"mc_se":0.2753},"p90":{"mean_delta":0.4616,"mc_se":0.0504},"mean":{"mean_delta":-5.9448,"mc_se":0.0433},"prop_gt30":{"mean_delta":-0.132,"mc_se":0.0011}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-19.5073,"mc_se":0.2804},"p90":{"mean_delta":-0.4067,"mc_se":0.0847},"mean":{"mean_delta":-9.1919,"mc_se":0.0712},"prop_gt30":{"mean_delta":-0.184,"mc_se":0.0016}}}}},"latency_0_min":{"scenario":{"name":"latency_0_min","arrivals_per_hour":6.0,"read_minutes":8.0,"score_latency_minutes":0.0},"n_streams_per_fold":200,"n_folds":5,"n_arrivals_per_stream":2000,"warmup_discarded":200,"agg":{"fifo":{"all":{"median":{"mean":10.3563,"mc_se":0.0534},"p90":{"mean":40.496,"mc_se":0.2608},"mean":{"mean":15.9978,"mc_se":0.0886},"prop_gt30":{"mean":0.1726,"mc_se":0.0014}},"extravasation_positive":{"median":{"mean":10.3548,"mc_se":0.0759},"p90":{"mean":39.9257,"mc_se":0.3192},"mean":{"mean":15.9446,"mc_se":0.1049},"prop_gt30":{"mean":0.1721,"mc_se":0.0018}},"extravasation_negative":{"median":{"mean":10.3623,"mc_se":0.0533},"p90":{"mean":40.5007,"mc_se":0.2599},"mean":{"mean":16.0012,"mc_se":0.0885},"prop_gt30":{"mean":0.1726,"mc_se":0.0014}},"other_injured":{"median":{"mean":10.3915,"mc_se":0.0599},"p90":{"mean":40.3631,"mc_se":0.2733},"mean":{"mean":15.9862,"mc_se":0.0921},"prop_gt30":{"mean":0.1723,"mc_se":0.0015}},"high_grade_solid_organ_positive":{"median":{"mean":10.3914,"mc_se":0.0705},"p90":{"mean":40.0478,"mc_se":0.2938},"mean":{"mean":15.9572,"mc_se":0.0979},"prop_gt30":{"mean":0.1729,"mc_se":0.0017}}},"zeroshot_extravasation":{"all":{"median":{"mean":5.8339,"mc_se":0.0197},"p90":{"mean":58.3509,"mc_se":0.2808},"mean":{"mean":15.989,"mc_se":0.0886},"prop_gt30":{"mean":0.186,"mc_se":0.0012}},"extravasation_positive":{"median":{"mean":5.1751,"mc_se":0.0304},"p90":{"mean":47.9046,"mc_se":0.4982},"mean":{"mean":13.8839,"mc_se":0.1088},"prop_gt30":{"mean":0.1514,"mc_se":0.0015}},"extravasation_negative":{"median":{"mean":5.8856,"mc_se":0.0201},"p90":{"mean":58.7107,"mc_se":0.2738},"mean":{"mean":16.1319,"mc_se":0.0888},"prop_gt30":{"mean":0.1884,"mc_se":0.0012}},"other_injured":{"median":{"mean":4.9724,"mc_se":0.0193},"p90":{"mean":43.8025,"mc_se":0.4629},"mean":{"mean":12.8018,"mc_se":0.0886},"prop_gt30":{"mean":0.1328,"mc_se":0.0012}},"high_grade_solid_organ_positive":{"median":{"mean":4.6928,"mc_se":0.0245},"p90":{"mean":34.9754,"mc_se":0.4967},"mean":{"mean":11.3471,"mc_se":0.0949},"prop_gt30":{"mean":0.1082,"mc_se":0.0013}}},"probe_extravasation_merlin":{"all":{"median":{"mean":5.8271,"mc_se":0.0196},"p90":{"mean":58.32,"mc_se":0.2812},"mean":{"mean":15.9886,"mc_se":0.0886},"prop_gt30":{"mean":0.1862,"mc_se":0.0012}},"extravasation_positive":{"median":{"mean":4.7703,"mc_se":0.0295},"p90":{"mean":39.4732,"mc_se":0.5438},"mean":{"mean":12.1336,"mc_se":0.1089},"prop_gt30":{"mean":0.1222,"mc_se":0.0016}},"extravasation_negative":{"median":{"mean":5.9181,"mc_se":0.02},"p90":{"mean":58.981,"mc_se":0.266},"mean":{"mean":16.2496,"mc_se":0.0888},"prop_gt30":{"mean":0.1905,"mc_se":0.0012}},"other_injured":{"median":{"mean":5.1056,"mc_se":0.0198},"p90":{"mean":46.7453,"mc_se":0.4475},"mean":{"mean":13.3777,"mc_se":0.0898},"prop_gt30":{"mean":0.1427,"mc_se":0.0012}},"high_grade_solid_organ_positive":{"median":{"mean":4.7569,"mc_se":0.0248},"p90":{"mean":38.4976,"mc_se":0.5086},"mean":{"mean":11.9345,"mc_se":0.0976},"prop_gt30":{"mean":0.1192,"mc_se":0.0014}}},"probe_extravasation_ctfm":{"all":{"median":{"mean":5.8291,"mc_se":0.0196},"p90":{"mean":58.38,"mc_se":0.2807},"mean":{"mean":15.9888,"mc_se":0.0886},"prop_gt30":{"mean":0.1862,"mc_se":0.0012}},"extravasation_positive":{"median":{"mean":5.2378,"mc_se":0.0319},"p90":{"mean":47.0064,"mc_se":0.4964},"mean":{"mean":13.7931,"mc_se":0.1091},"prop_gt30":{"mean":0.1489,"mc_se":0.0016}},"extravasation_negative":{"median":{"mean":5.8753,"mc_se":0.02},"p90":{"mean":58.772,"mc_se":0.2726},"mean":{"mean":16.1378,"mc_se":0.0888},"prop_gt30":{"mean":0.1887,"mc_se":0.0012}},"other_injured":{"median":{"mean":5.4931,"mc_se":0.0227},"p90":{"mean":52.9629,"mc_se":0.3822},"mean":{"mean":14.7574,"mc_se":0.0932},"prop_gt30":{"mean":0.1655,"mc_se":0.0013}},"high_grade_solid_organ_positive":{"median":{"mean":5.477,"mc_se":0.0302},"p90":{"mean":51.7116,"mc_se":0.4344},"mean":{"mean":14.745,"mc_se":0.1055},"prop_gt30":{"mean":0.1657,"mc_se":0.0015}}},"probe_extravasation_fusion":{"all":{"median":{"mean":5.8301,"mc_se":0.0196},"p90":{"mean":58.3722,"mc_se":0.2797},"mean":{"mean":15.9889,"mc_se":0.0886},"prop_gt30":{"mean":0.1863,"mc_se":0.0012}},"extravasation_positive":{"median":{"mean":4.7577,"mc_se":0.0285},"p90":{"mean":39.0262,"mc_se":0.5365},"mean":{"mean":12.0394,"mc_se":0.1051},"prop_gt30":{"mean":0.1209,"mc_se":0.0015}},"extravasation_negative":{"median":{"mean":5.9221,"mc_se":0.0201},"p90":{"mean":59.0316,"mc_se":0.2649},"mean":{"mean":16.2565,"mc_se":0.0889},"prop_gt30":{"mean":0.1907,"mc_se":0.0012}},"other_injured":{"median":{"mean":5.1414,"mc_se":0.0203},"p90":{"mean":47.6487,"mc_se":0.4412},"mean":{"mean":13.5523,"mc_se":0.0902},"prop_gt30":{"mean":0.1455,"mc_se":0.0012}},"high_grade_solid_organ_positive":{"median":{"mean":4.8103,"mc_se":0.0257},"p90":{"mean":39.6751,"mc_se":0.5172},"mean":{"mean":12.1799,"mc_se":0.1003},"prop_gt30":{"mean":0.123,"mc_se":0.0014}}},"probe_high_grade_solid_organ_fusion":{"all":{"median":{"mean":5.8316,"mc_se":0.0198},"p90":{"mean":58.3626,"mc_se":0.279},"mean":{"mean":15.9887,"mc_se":0.0886},"prop_gt30":{"mean":0.1863,"mc_se":0.0012}},"extravasation_positive":{"median":{"mean":5.06,"mc_se":0.031},"p90":{"mean":45.0914,"mc_se":0.5169},"mean":{"mean":13.3233,"mc_se":0.1092},"prop_gt30":{"mean":0.142,"mc_se":0.0015}},"extravasation_negative":{"median":{"mean":5.8946,"mc_se":0.0202},"p90":{"mean":58.8241,"mc_se":0.2696},"mean":{"mean":16.1696,"mc_se":0.0887},"prop_gt30":{"mean":0.1893,"mc_se":0.0012}},"other_injured":{"median":{"mean":4.5496,"mc_se":0.0176},"p90":{"mean":33.711,"mc_se":0.4569},"mean":{"mean":11.0096,"mc_se":0.0847},"prop_gt30":{"mean":0.1042,"mc_se":0.0011}},"high_grade_solid_organ_positive":{"median":{"mean":4.0318,"mc_se":0.0202},"p90":{"mean":21.6027,"mc_se":0.4032},"mean":{"mean":8.5976,"mc_se":0.0847},"prop_gt30":{"mean":0.067,"mc_se":0.0011}}}},"deltas":{"zeroshot_extravasation":{"all":{"median":{"mean_delta":-4.5225,"mc_se":0.0354},"p90":{"mean_delta":17.8549,"mc_se":0.1554},"mean":{"mean_delta":-0.0088,"mc_se":0.0005},"prop_gt30":{"mean_delta":0.0134,"mc_se":0.0004}},"extravasation_positive":{"median":{"mean_delta":-5.1797,"mc_se":0.0621},"p90":{"mean_delta":7.9789,"mc_se":0.3429},"mean":{"mean_delta":-2.0607,"mc_se":0.0506},"prop_gt30":{"mean_delta":-0.0207,"mc_se":0.0012}},"extravasation_negative":{"median":{"mean_delta":-4.4768,"mc_se":0.0352},"p90":{"mean_delta":18.21,"mc_se":0.1539},"mean":{"mean_delta":0.1307,"mc_se":0.0035},"prop_gt30":{"mean_delta":0.0157,"mc_se":0.0004}},"other_injured":{"median":{"mean_delta":-5.4191,"mc_se":0.0471},"p90":{"mean_delta":3.4394,"mc_se":0.269},"mean":{"mean_delta":-3.1844,"mc_se":0.0286},"prop_gt30":{"mean_delta":-0.0394,"mc_se":0.0008}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-5.6986,"mc_se":0.0584},"p90":{"mean_delta":-5.0724,"mc_se":0.3071},"mean":{"mean_delta":-4.6101,"mc_se":0.0432},"prop_gt30":{"mean_delta":-0.0647,"mc_se":0.0011}}},"probe_extravasation_merlin":{"all":{"median":{"mean_delta":-4.5292,"mc_se":0.0355},"p90":{"mean_delta":17.8239,"mc_se":0.155},"mean":{"mean_delta":-0.0092,"mc_se":0.0005},"prop_gt30":{"mean_delta":0.0136,"mc_se":0.0004}},"extravasation_positive":{"median":{"mean_delta":-5.5845,"mc_se":0.0629},"p90":{"mean_delta":-0.4525,"mc_se":0.3692},"mean":{"mean_delta":-3.811,"mc_se":0.0537},"prop_gt30":{"mean_delta":-0.0499,"mc_se":0.0013}},"extravasation_negative":{"median":{"mean_delta":-4.4442,"mc_se":0.0352},"p90":{"mean_delta":18.4803,"mc_se":0.1502},"mean":{"mean_delta":0.2484,"mc_se":0.0037},"prop_gt30":{"mean_delta":0.0179,"mc_se":0.0004}},"other_injured":{"median":{"mean_delta":-5.286,"mc_se":0.0473},"p90":{"mean_delta":6.3822,"mc_se":0.2617},"mean":{"mean_delta":-2.6085,"mc_se":0.0288},"prop_gt30":{"mean_delta":-0.0296,"mc_se":0.0008}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-5.6345,"mc_se":0.0581},"p90":{"mean_delta":-1.5502,"mc_se":0.3282},"mean":{"mean_delta":-4.0227,"mc_se":0.0456},"prop_gt30":{"mean_delta":-0.0537,"mc_se":0.0011}}},"probe_extravasation_ctfm":{"all":{"median":{"mean_delta":-4.5272,"mc_se":0.0354},"p90":{"mean_delta":17.884,"mc_se":0.1558},"mean":{"mean_delta":-0.009,"mc_se":0.0005},"prop_gt30":{"mean_delta":0.0136,"mc_se":0.0004}},"extravasation_positive":{"median":{"mean_delta":-5.117,"mc_se":0.0607},"p90":{"mean_delta":7.0806,"mc_se":0.3294},"mean":{"mean_delta":-2.1515,"mc_se":0.0479},"prop_gt30":{"mean_delta":-0.0232,"mc_se":0.0012}},"extravasation_negative":{"median":{"mean_delta":-4.487,"mc_se":0.0351},"p90":{"mean_delta":18.2714,"mc_se":0.1539},"mean":{"mean_delta":0.1366,"mc_se":0.0033},"prop_gt30":{"mean_delta":0.0161,"mc_se":0.0004}},"other_injured":{"median":{"mean_delta":-4.8984,"mc_se":0.0447},"p90":{"mean_delta":12.5998,"mc_se":0.2195},"mean":{"mean_delta":-1.2288,"mc_se":0.0262},"prop_gt30":{"mean_delta":-0.0067,"mc_se":0.0007}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-4.9144,"mc_se":0.0565},"p90":{"mean_delta":11.6638,"mc_se":0.2938},"mean":{"mean_delta":-1.2121,"mc_se":0.0486},"prop_gt30":{"mean_delta":-0.0072,"mc_se":0.0011}}},"probe_extravasation_fusion":{"all":{"median":{"mean_delta":-4.5262,"mc_se":0.0355},"p90":{"mean_delta":17.8761,"mc_se":0.1546},"mean":{"mean_delta":-0.0089,"mc_se":0.0005},"prop_gt30":{"mean_delta":0.0137,"mc_se":0.0004}},"extravasation_positive":{"median":{"mean_delta":-5.5971,"mc_se":0.0628},"p90":{"mean_delta":-0.8996,"mc_se":0.3563},"mean":{"mean_delta":-3.9052,"mc_se":0.0501},"prop_gt30":{"mean_delta":-0.0513,"mc_se":0.0012}},"extravasation_negative":{"median":{"mean_delta":-4.4402,"mc_se":0.035},"p90":{"mean_delta":18.5309,"mc_se":0.1498},"mean":{"mean_delta":0.2553,"mc_se":0.0034},"prop_gt30":{"mean_delta":0.0181,"mc_se":0.0004}},"other_injured":{"median":{"mean_delta":-5.2502,"mc_se":0.0462},"p90":{"mean_delta":7.2856,"mc_se":0.2573},"mean":{"mean_delta":-2.4339,"mc_se":0.0266},"prop_gt30":{"mean_delta":-0.0267,"mc_se":0.0008}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-5.5812,"mc_se":0.0581},"p90":{"mean_delta":-0.3727,"mc_se":0.3453},"mean":{"mean_delta":-3.7773,"mc_se":0.0505},"prop_gt30":{"mean_delta":-0.0499,"mc_se":0.0012}}},"probe_high_grade_solid_organ_fusion":{"all":{"median":{"mean_delta":-4.5248,"mc_se":0.0354},"p90":{"mean_delta":17.8666,"mc_se":0.154},"mean":{"mean_delta":-0.0091,"mc_se":0.0005},"prop_gt30":{"mean_delta":0.0137,"mc_se":0.0004}},"extravasation_positive":{"median":{"mean_delta":-5.2948,"mc_se":0.0622},"p90":{"mean_delta":5.1657,"mc_se":0.3486},"mean":{"mean_delta":-2.6212,"mc_se":0.0495},"prop_gt30":{"mean_delta":-0.0301,"mc_se":0.0012}},"extravasation_negative":{"median":{"mean_delta":-4.4677,"mc_se":0.0351},"p90":{"mean_delta":18.3234,"mc_se":0.1518},"mean":{"mean_delta":0.1684,"mc_se":0.0034},"prop_gt30":{"mean_delta":0.0166,"mc_se":0.0004}},"other_injured":{"median":{"mean_delta":-5.842,"mc_se":0.0485},"p90":{"mean_delta":-6.6521,"mc_se":0.2471},"mean":{"mean_delta":-4.9766,"mc_se":0.0287},"prop_gt30":{"mean_delta":-0.0681,"mc_se":0.0008}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-6.3596,"mc_se":0.0609},"p90":{"mean_delta":-18.4451,"mc_se":0.226},"mean":{"mean_delta":-7.3595,"mc_se":0.0453},"prop_gt30":{"mean_delta":-0.1059,"mc_se":0.0012}}}}},"latency_5_min":{"scenario":{"name":"latency_5_min","arrivals_per_hour":6.0,"read_minutes":8.0,"score_latency_minutes":5.0},"n_streams_per_fold":200,"n_folds":5,"n_arrivals_per_stream":2000,"warmup_discarded":200,"agg":{"fifo":{"all":{"median":{"mean":10.3563,"mc_se":0.0534},"p90":{"mean":40.496,"mc_se":0.2608},"mean":{"mean":15.9978,"mc_se":0.0886},"prop_gt30":{"mean":0.1726,"mc_se":0.0014}},"extravasation_positive":{"median":{"mean":10.3548,"mc_se":0.0759},"p90":{"mean":39.9257,"mc_se":0.3192},"mean":{"mean":15.9446,"mc_se":0.1049},"prop_gt30":{"mean":0.1721,"mc_se":0.0018}},"extravasation_negative":{"median":{"mean":10.3623,"mc_se":0.0533},"p90":{"mean":40.5007,"mc_se":0.2599},"mean":{"mean":16.0012,"mc_se":0.0885},"prop_gt30":{"mean":0.1726,"mc_se":0.0014}},"other_injured":{"median":{"mean":10.3915,"mc_se":0.0599},"p90":{"mean":40.3631,"mc_se":0.2733},"mean":{"mean":15.9862,"mc_se":0.0921},"prop_gt30":{"mean":0.1723,"mc_se":0.0015}},"high_grade_solid_organ_positive":{"median":{"mean":10.3914,"mc_se":0.0705},"p90":{"mean":40.0478,"mc_se":0.2938},"mean":{"mean":15.9572,"mc_se":0.0979},"prop_gt30":{"mean":0.1729,"mc_se":0.0017}}},"zeroshot_extravasation":{"all":{"median":{"mean":7.9725,"mc_se":0.0235},"p90":{"mean":53.1179,"mc_se":0.3658},"mean":{"mean":15.9919,"mc_se":0.0886},"prop_gt30":{"mean":0.1652,"mc_se":0.0012}},"extravasation_positive":{"median":{"mean":7.7204,"mc_se":0.0327},"p90":{"mean":43.5345,"mc_se":0.5112},"mean":{"mean":14.4759,"mc_se":0.1067},"prop_gt30":{"mean":0.1369,"mc_se":0.0015}},"extravasation_negative":{"median":{"mean":7.9983,"mc_se":0.0239},"p90":{"mean":53.5904,"mc_se":0.3605},"mean":{"mean":16.0949,"mc_se":0.0888},"prop_gt30":{"mean":0.1672,"mc_se":0.0012}},"other_injured":{"median":{"mean":7.6216,"mc_se":0.0227},"p90":{"mean":39.6249,"mc_se":0.4594},"mean":{"mean":13.685,"mc_se":0.0877},"prop_gt30":{"mean":0.1213,"mc_se":0.0012}},"high_grade_solid_organ_positive":{"median":{"mean":7.5138,"mc_se":0.027},"p90":{"mean":33.1129,"mc_se":0.4686},"mean":{"mean":12.6412,"mc_se":0.0926},"prop_gt30":{"mean":0.1014,"mc_se":0.0013}}},"probe_extravasation_merlin":{"all":{"median":{"mean":7.9704,"mc_se":0.0235},"p90":{"mean":53.1405,"mc_se":0.367},"mean":{"mean":15.9918,"mc_se":0.0886},"prop_gt30":{"mean":0.1654,"mc_se":0.0012}},"extravasation_positive":{"median":{"mean":7.5353,"mc_se":0.0303},"p90":{"mean":36.3389,"mc_se":0.5162},"mean":{"mean":13.1891,"mc_se":0.1045},"prop_gt30":{"mean":0.1134,"mc_se":0.0015}},"extravasation_negative":{"median":{"mean":8.0122,"mc_se":0.024},"p90":{"mean":53.96,"mc_se":0.3565},"mean":{"mean":16.1816,"mc_se":0.0888},"prop_gt30":{"mean":0.1689,"mc_se":0.0012}},"other_injured":{"median":{"mean":7.6803,"mc_se":0.023},"p90":{"mean":42.2276,"mc_se":0.4561},"mean":{"mean":14.1125,"mc_se":0.0886},"prop_gt30":{"mean":0.1295,"mc_se":0.0012}},"high_grade_solid_organ_positive":{"median":{"mean":7.5473,"mc_se":0.0277},"p90":{"mean":35.6875,"mc_se":0.4824},"mean":{"mean":13.0511,"mc_se":0.0946},"prop_gt30":{"mean":0.1105,"mc_se":0.0013}}},"probe_extravasation_ctfm":{"all":{"median":{"mean":7.9713,"mc_se":0.0233},"p90":{"mean":53.1311,"mc_se":0.3665},"mean":{"mean":15.9917,"mc_se":0.0886},"prop_gt30":{"mean":0.1654,"mc_se":0.0012}},"extravasation_positive":{"median":{"mean":7.767,"mc_se":0.0336},"p90":{"mean":42.8188,"mc_se":0.5033},"mean":{"mean":14.4058,"mc_se":0.1065},"prop_gt30":{"mean":0.1354,"mc_se":0.0015}},"extravasation_negative":{"median":{"mean":7.9916,"mc_se":0.0236},"p90":{"mean":53.5917,"mc_se":0.3611},"mean":{"mean":16.0995,"mc_se":0.0888},"prop_gt30":{"mean":0.1674,"mc_se":0.0012}},"other_injured":{"median":{"mean":7.8623,"mc_se":0.0254},"p90":{"mean":47.6495,"mc_se":0.4301},"mean":{"mean":15.1078,"mc_se":0.0923},"prop_gt30":{"mean":0.1485,"mc_se":0.0013}},"high_grade_solid_organ_positive":{"median":{"mean":7.8949,"mc_se":0.0324},"p90":{"mean":46.6067,"mc_se":0.4739},"mean":{"mean":15.0762,"mc_se":0.1019},"prop_gt30":{"mean":0.1483,"mc_se":0.0015}}},"probe_extravasation_fusion":{"all":{"median":{"mean":7.9699,"mc_se":0.0234},"p90":{"mean":53.1299,"mc_se":0.3658},"mean":{"mean":15.9919,"mc_se":0.0886},"prop_gt30":{"mean":0.1654,"mc_se":0.0012}},"extravasation_positive":{"median":{"mean":7.5346,"mc_se":0.0299},"p90":{"mean":35.9625,"mc_se":0.5103},"mean":{"mean":13.1354,"mc_se":0.1027},"prop_gt30":{"mean":0.1119,"mc_se":0.0015}},"extravasation_negative":{"median":{"mean":8.0113,"mc_se":0.024},"p90":{"mean":53.9779,"mc_se":0.3552},"mean":{"mean":16.1854,"mc_se":0.0889},"prop_gt30":{"mean":0.1691,"mc_se":0.0012}},"other_injured":{"median":{"mean":7.6974,"mc_se":0.0233},"p90":{"mean":42.9253,"mc_se":0.4531},"mean":{"mean":14.229,"mc_se":0.0889},"prop_gt30":{"mean":0.132,"mc_se":0.0012}},"high_grade_solid_organ_positive":{"median":{"mean":7.5751,"mc_se":0.0279},"p90":{"mean":36.6676,"mc_se":0.489},"mean":{"mean":13.2204,"mc_se":0.0965},"prop_gt30":{"mean":0.1134,"mc_se":0.0014}}},"probe_high_grade_solid_organ_fusion":{"all":{"median":{"mean":7.9722,"mc_se":0.0234},"p90":{"mean":53.162,"mc_se":0.3659},"mean":{"mean":15.9917,"mc_se":0.0886},"prop_gt30":{"mean":0.1654,"mc_se":0.0012}},"extravasation_positive":{"median":{"mean":7.6745,"mc_se":0.0321},"p90":{"mean":41.1818,"mc_se":0.5188},"mean":{"mean":14.0577,"mc_se":0.1062},"prop_gt30":{"mean":0.1295,"mc_se":0.0015}},"extravasation_negative":{"median":{"mean":8.0021,"mc_se":0.0238},"p90":{"mean":53.7142,"mc_se":0.359},"mean":{"mean":16.1228,"mc_se":0.0888},"prop_gt30":{"mean":0.1678,"mc_se":0.0012}},"other_injured":{"median":{"mean":7.4267,"mc_se":0.0199},"p90":{"mean":31.7976,"mc_se":0.4282},"mean":{"mean":12.377,"mc_se":0.0838},"prop_gt30":{"mean":0.0972,"mc_se":0.0011}},"high_grade_solid_organ_positive":{"median":{"mean":7.2032,"mc_se":0.0223},"p90":{"mean":22.8855,"mc_se":0.3758},"mean":{"mean":10.5986,"mc_se":0.0836},"prop_gt30":{"mean":0.0654,"mc_se":0.0011}}}},"deltas":{"zeroshot_extravasation":{"all":{"median":{"mean_delta":-2.3838,"mc_se":0.0311},"p90":{"mean_delta":12.6219,"mc_se":0.1836},"mean":{"mean_delta":-0.0059,"mc_se":0.0004},"prop_gt30":{"mean_delta":-0.0074,"mc_se":0.0004}},"extravasation_positive":{"median":{"mean_delta":-2.6344,"mc_se":0.0532},"p90":{"mean_delta":3.6087,"mc_se":0.3293},"mean":{"mean_delta":-1.4687,"mc_se":0.0411},"prop_gt30":{"mean_delta":-0.0352,"mc_se":0.0011}},"extravasation_negative":{"median":{"mean_delta":-2.364,"mc_se":0.0307},"p90":{"mean_delta":13.0897,"mc_se":0.1819},"mean":{"mean_delta":0.0937,"mc_se":0.0028},"prop_gt30":{"mean_delta":-0.0055,"mc_se":0.0004}},"other_injured":{"median":{"mean_delta":-2.77,"mc_se":0.0414},"p90":{"mean_delta":-0.7382,"mc_se":0.2516},"mean":{"mean_delta":-2.3012,"mc_se":0.0238},"prop_gt30":{"mean_delta":-0.051,"mc_se":0.0007}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-2.8777,"mc_se":0.0504},"p90":{"mean_delta":-6.9349,"mc_se":0.273},"mean":{"mean_delta":-3.316,"mc_se":0.0362},"prop_gt30":{"mean_delta":-0.0715,"mc_se":0.001}}},"probe_extravasation_merlin":{"all":{"median":{"mean_delta":-2.3859,"mc_se":0.0311},"p90":{"mean_delta":12.6445,"mc_se":0.1848},"mean":{"mean_delta":-0.006,"mc_se":0.0004},"prop_gt30":{"mean_delta":-0.0072,"mc_se":0.0004}},"extravasation_positive":{"median":{"mean_delta":-2.8195,"mc_se":0.055},"p90":{"mean_delta":-3.5868,"mc_se":0.3229},"mean":{"mean_delta":-2.7555,"mc_se":0.0425},"prop_gt30":{"mean_delta":-0.0587,"mc_se":0.0012}},"extravasation_negative":{"median":{"mean_delta":-2.3502,"mc_se":0.0305},"p90":{"mean_delta":13.4593,"mc_se":0.1797},"mean":{"mean_delta":0.1804,"mc_se":0.0029},"prop_gt30":{"mean_delta":-0.0037,"mc_se":0.0004}},"other_injured":{"median":{"mean_delta":-2.7113,"mc_se":0.041},"p90":{"mean_delta":1.8645,"mc_se":0.2519},"mean":{"mean_delta":-1.8737,"mc_se":0.0232},"prop_gt30":{"mean_delta":-0.0427,"mc_se":0.0007}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-2.8442,"mc_se":0.0503},"p90":{"mean_delta":-4.3603,"mc_se":0.293},"mean":{"mean_delta":-2.906,"mc_se":0.0377},"prop_gt30":{"mean_delta":-0.0624,"mc_se":0.0011}}},"probe_extravasation_ctfm":{"all":{"median":{"mean_delta":-2.385,"mc_se":0.0313},"p90":{"mean_delta":12.6351,"mc_se":0.1844},"mean":{"mean_delta":-0.0062,"mc_se":0.0004},"prop_gt30":{"mean_delta":-0.0072,"mc_se":0.0004}},"extravasation_positive":{"median":{"mean_delta":-2.5879,"mc_se":0.0523},"p90":{"mean_delta":2.8931,"mc_se":0.3135},"mean":{"mean_delta":-1.5388,"mc_se":0.0405},"prop_gt30":{"mean_delta":-0.0367,"mc_se":0.0011}},"extravasation_negative":{"median":{"mean_delta":-2.3707,"mc_se":0.031},"p90":{"mean_delta":13.091,"mc_se":0.1822},"mean":{"mean_delta":0.0983,"mc_se":0.0028},"prop_gt30":{"mean_delta":-0.0052,"mc_se":0.0004}},"other_injured":{"median":{"mean_delta":-2.5292,"mc_se":0.0391},"p90":{"mean_delta":7.2863,"mc_se":0.2372},"mean":{"mean_delta":-0.8784,"mc_se":0.0211},"prop_gt30":{"mean_delta":-0.0238,"mc_se":0.0007}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-2.4965,"mc_se":0.0464},"p90":{"mean_delta":6.5589,"mc_se":0.3016},"mean":{"mean_delta":-0.881,"mc_se":0.0389},"prop_gt30":{"mean_delta":-0.0246,"mc_se":0.001}}},"probe_extravasation_fusion":{"all":{"median":{"mean_delta":-2.3864,"mc_se":0.0311},"p90":{"mean_delta":12.6339,"mc_se":0.1836},"mean":{"mean_delta":-0.0059,"mc_se":0.0004},"prop_gt30":{"mean_delta":-0.0072,"mc_se":0.0004}},"extravasation_positive":{"median":{"mean_delta":-2.8202,"mc_se":0.0553},"p90":{"mean_delta":-3.9632,"mc_se":0.3116},"mean":{"mean_delta":-2.8092,"mc_se":0.0411},"prop_gt30":{"mean_delta":-0.0603,"mc_se":0.0012}},"extravasation_negative":{"median":{"mean_delta":-2.351,"mc_se":0.0306},"p90":{"mean_delta":13.4772,"mc_se":0.1786},"mean":{"mean_delta":0.1842,"mc_se":0.0028},"prop_gt30":{"mean_delta":-0.0036,"mc_se":0.0004}},"other_injured":{"median":{"mean_delta":-2.6941,"mc_se":0.041},"p90":{"mean_delta":2.5622,"mc_se":0.2501},"mean":{"mean_delta":-1.7572,"mc_se":0.0215},"prop_gt30":{"mean_delta":-0.0403,"mc_se":0.0007}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-2.8164,"mc_se":0.0505},"p90":{"mean_delta":-3.3802,"mc_se":0.3072},"mean":{"mean_delta":-2.7367,"mc_se":0.0406},"prop_gt30":{"mean_delta":-0.0595,"mc_se":0.0011}}},"probe_high_grade_solid_organ_fusion":{"all":{"median":{"mean_delta":-2.3841,"mc_se":0.0312},"p90":{"mean_delta":12.6659,"mc_se":0.1839},"mean":{"mean_delta":-0.0061,"mc_se":0.0004},"prop_gt30":{"mean_delta":-0.0072,"mc_se":0.0004}},"extravasation_positive":{"median":{"mean_delta":-2.6803,"mc_se":0.0535},"p90":{"mean_delta":1.2561,"mc_se":0.328},"mean":{"mean_delta":-1.8869,"mc_se":0.0412},"prop_gt30":{"mean_delta":-0.0426,"mc_se":0.0011}},"extravasation_negative":{"median":{"mean_delta":-2.3603,"mc_se":0.0308},"p90":{"mean_delta":13.2136,"mc_se":0.1808},"mean":{"mean_delta":0.1216,"mc_se":0.0028},"prop_gt30":{"mean_delta":-0.0048,"mc_se":0.0004}},"other_injured":{"median":{"mean_delta":-2.9648,"mc_se":0.0438},"p90":{"mean_delta":-8.5656,"mc_se":0.2154},"mean":{"mean_delta":-3.6092,"mc_se":0.0249},"prop_gt30":{"mean_delta":-0.075,"mc_se":0.0008}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-3.1883,"mc_se":0.0543},"p90":{"mean_delta":-17.1623,"mc_se":0.2094},"mean":{"mean_delta":-5.3586,"mc_se":0.0395},"prop_gt30":{"mean_delta":-0.1075,"mc_se":0.0011}}}}},"example_4_per_hour_12min_read":{"scenario":{"name":"example_4_per_hour_12min_read","arrivals_per_hour":4.0,"read_minutes":12.0,"score_latency_minutes":1.0},"n_streams_per_fold":200,"n_folds":5,"n_arrivals_per_stream":2000,"warmup_discarded":200,"agg":{"fifo":{"all":{"median":{"mean":15.5345,"mc_se":0.08},"p90":{"mean":60.7441,"mc_se":0.3913},"mean":{"mean":23.9967,"mc_se":0.133},"prop_gt30":{"mean":0.2961,"mc_se":0.0015}},"extravasation_positive":{"median":{"mean":15.5322,"mc_se":0.1138},"p90":{"mean":59.8886,"mc_se":0.4789},"mean":{"mean":23.9169,"mc_se":0.1574},"prop_gt30":{"mean":0.2941,"mc_se":0.002}},"extravasation_negative":{"median":{"mean":15.5435,"mc_se":0.08},"p90":{"mean":60.751,"mc_se":0.3898},"mean":{"mean":24.0018,"mc_se":0.1327},"prop_gt30":{"mean":0.2962,"mc_se":0.0015}},"other_injured":{"median":{"mean":15.5873,"mc_se":0.0898},"p90":{"mean":60.5447,"mc_se":0.41},"mean":{"mean":23.9793,"mc_se":0.1381},"prop_gt30":{"mean":0.2958,"mc_se":0.0017}},"high_grade_solid_organ_positive":{"median":{"mean":15.5871,"mc_se":0.1058},"p90":{"mean":60.0717,"mc_se":0.4407},"mean":{"mean":23.9358,"mc_se":0.1468},"prop_gt30":{"mean":0.2959,"mc_se":0.0019}}},"zeroshot_extravasation":{"all":{"median":{"mean":9.9413,"mc_se":0.0376},"p90":{"mean":71.5987,"mc_se":0.2609},"mean":{"mean":23.99,"mc_se":0.133},"prop_gt30":{"mean":0.2769,"mc_se":0.0013}},"extravasation_positive":{"median":{"mean":8.9922,"mc_se":0.057},"p90":{"mean":67.9925,"mc_se":0.4205},"mean":{"mean":21.7524,"mc_se":0.1629},"prop_gt30":{"mean":0.2389,"mc_se":0.0019}},"extravasation_negative":{"median":{"mean":10.0191,"mc_se":0.0383},"p90":{"mean":71.6833,"mc_se":0.2584},"mean":{"mean":24.1421,"mc_se":0.1328},"prop_gt30":{"mean":0.2795,"mc_se":0.0013}},"other_injured":{"median":{"mean":8.6851,"mc_se":0.034},"p90":{"mean":67.2597,"mc_se":0.3723},"mean":{"mean":20.7633,"mc_se":0.1371},"prop_gt30":{"mean":0.2219,"mc_se":0.0014}},"high_grade_solid_organ_positive":{"median":{"mean":8.2552,"mc_se":0.0412},"p90":{"mean":62.2522,"mc_se":0.5155},"mean":{"mean":19.3113,"mc_se":0.1484},"prop_gt30":{"mean":0.1977,"mc_se":0.0017}}},"probe_extravasation_merlin":{"all":{"median":{"mean":9.934,"mc_se":0.0371},"p90":{"mean":71.5973,"mc_se":0.2608},"mean":{"mean":23.9892,"mc_se":0.1329},"prop_gt30":{"mean":0.2769,"mc_se":0.0013}},"extravasation_positive":{"median":{"mean":8.374,"mc_se":0.0529},"p90":{"mean":63.7598,"mc_se":0.518},"mean":{"mean":19.9591,"mc_se":0.1636},"prop_gt30":{"mean":0.2091,"mc_se":0.0019}},"extravasation_negative":{"median":{"mean":10.0723,"mc_se":0.0384},"p90":{"mean":71.7719,"mc_se":0.2576},"mean":{"mean":24.2623,"mc_se":0.1327},"prop_gt30":{"mean":0.2815,"mc_se":0.0013}},"other_injured":{"median":{"mean":8.8988,"mc_se":0.0354},"p90":{"mean":68.3812,"mc_se":0.3455},"mean":{"mean":21.3713,"mc_se":0.1387},"prop_gt30":{"mean":0.232,"mc_se":0.0015}},"high_grade_solid_organ_positive":{"median":{"mean":8.4049,"mc_se":0.0438},"p90":{"mean":63.9614,"mc_se":0.4743},"mean":{"mean":19.8453,"mc_se":0.1512},"prop_gt30":{"mean":0.2075,"mc_se":0.0017}}},"probe_extravasation_ctfm":{"all":{"median":{"mean":9.9359,"mc_se":0.0371},"p90":{"mean":71.5702,"mc_se":0.2603},"mean":{"mean":23.9898,"mc_se":0.133},"prop_gt30":{"mean":0.2768,"mc_se":0.0013}},"extravasation_positive":{"median":{"mean":9.1044,"mc_se":0.0585},"p90":{"mean":67.7932,"mc_se":0.4331},"mean":{"mean":21.8195,"mc_se":0.1642},"prop_gt30":{"mean":0.2402,"mc_se":0.0019}},"extravasation_negative":{"median":{"mean":10.0044,"mc_se":0.0378},"p90":{"mean":71.6556,"mc_se":0.258},"mean":{"mean":24.1368,"mc_se":0.1328},"prop_gt30":{"mean":0.2793,"mc_se":0.0013}},"other_injured":{"median":{"mean":9.4801,"mc_se":0.0406},"p90":{"mean":70.3774,"mc_se":0.299},"mean":{"mean":22.8186,"mc_se":0.1392},"prop_gt30":{"mean":0.257,"mc_se":0.0014}},"high_grade_solid_organ_positive":{"median":{"mean":9.4345,"mc_se":0.0535},"p90":{"mean":69.5127,"mc_se":0.3515},"mean":{"mean":22.7191,"mc_se":0.1532},"prop_gt30":{"mean":0.2569,"mc_se":0.0018}}},"probe_extravasation_fusion":{"all":{"median":{"mean":9.9354,"mc_se":0.0371},"p90":{"mean":71.583,"mc_se":0.2598},"mean":{"mean":23.9891,"mc_se":0.133},"prop_gt30":{"mean":0.277,"mc_se":0.0013}},"extravasation_positive":{"median":{"mean":8.3775,"mc_se":0.0502},"p90":{"mean":63.606,"mc_se":0.5297},"mean":{"mean":19.913,"mc_se":0.1629},"prop_gt30":{"mean":0.2069,"mc_se":0.0018}},"extravasation_negative":{"median":{"mean":10.0732,"mc_se":0.0384},"p90":{"mean":71.7525,"mc_se":0.2564},"mean":{"mean":24.2651,"mc_se":0.1327},"prop_gt30":{"mean":0.2817,"mc_se":0.0013}},"other_injured":{"median":{"mean":8.9443,"mc_se":0.0354},"p90":{"mean":68.5965,"mc_se":0.3409},"mean":{"mean":21.5308,"mc_se":0.1389},"prop_gt30":{"mean":0.2356,"mc_se":0.0015}},"high_grade_solid_organ_positive":{"median":{"mean":8.4805,"mc_se":0.0434},"p90":{"mean":64.52,"mc_se":0.4664},"mean":{"mean":20.0994,"mc_se":0.1522},"prop_gt30":{"mean":0.2122,"mc_se":0.0017}}},"probe_high_grade_solid_organ_fusion":{"all":{"median":{"mean":9.9295,"mc_se":0.0373},"p90":{"mean":71.5531,"mc_se":0.2612},"mean":{"mean":23.9894,"mc_se":0.133},"prop_gt30":{"mean":0.277,"mc_se":0.0013}},"extravasation_positive":{"median":{"mean":8.8212,"mc_se":0.0555},"p90":{"mean":67.0794,"mc_se":0.448},"mean":{"mean":21.2509,"mc_se":0.1642},"prop_gt30":{"mean":0.2298,"mc_se":0.0019}},"extravasation_negative":{"median":{"mean":10.0225,"mc_se":0.0382},"p90":{"mean":71.6643,"mc_se":0.2588},"mean":{"mean":24.1751,"mc_se":0.1327},"prop_gt30":{"mean":0.2802,"mc_se":0.0013}},"other_injured":{"median":{"mean":8.0455,"mc_se":0.0304},"p90":{"mean":62.4677,"mc_se":0.4659},"mean":{"mean":18.8672,"mc_se":0.1364},"prop_gt30":{"mean":0.1896,"mc_se":0.0014}},"high_grade_solid_organ_positive":{"median":{"mean":7.2807,"mc_se":0.0347},"p90":{"mean":49.6643,"mc_se":0.6594},"mean":{"mean":16.1623,"mc_se":0.1428},"prop_gt30":{"mean":0.1446,"mc_se":0.0015}}}},"deltas":{"zeroshot_extravasation":{"all":{"median":{"mean_delta":-5.5932,"mc_se":0.0458},"p90":{"mean_delta":10.8546,"mc_se":0.1563},"mean":{"mean_delta":-0.0068,"mc_se":0.0004},"prop_gt30":{"mean_delta":-0.0192,"mc_se":0.0003}},"extravasation_positive":{"median":{"mean_delta":-6.54,"mc_se":0.0863},"p90":{"mean_delta":8.1039,"mc_se":0.2222},"mean":{"mean_delta":-2.1645,"mc_se":0.0549},"prop_gt30":{"mean_delta":-0.0552,"mc_se":0.0013}},"extravasation_negative":{"median":{"mean_delta":-5.5244,"mc_se":0.0454},"p90":{"mean_delta":10.9323,"mc_se":0.1576},"mean":{"mean_delta":0.1403,"mc_se":0.0038},"prop_gt30":{"mean_delta":-0.0167,"mc_se":0.0003}},"other_injured":{"median":{"mean_delta":-6.9023,"mc_se":0.0655},"p90":{"mean_delta":6.715,"mc_se":0.1545},"mean":{"mean_delta":-3.216,"mc_se":0.0302},"prop_gt30":{"mean_delta":-0.0739,"mc_se":0.0008}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-7.3319,"mc_se":0.0817},"p90":{"mean_delta":2.1805,"mc_se":0.2475},"mean":{"mean_delta":-4.6245,"mc_se":0.0475},"prop_gt30":{"mean_delta":-0.0982,"mc_se":0.0012}}},"probe_extravasation_merlin":{"all":{"median":{"mean_delta":-5.6005,"mc_se":0.0464},"p90":{"mean_delta":10.8532,"mc_se":0.1564},"mean":{"mean_delta":-0.0075,"mc_se":0.0004},"prop_gt30":{"mean_delta":-0.0191,"mc_se":0.0003}},"extravasation_positive":{"median":{"mean_delta":-7.1582,"mc_se":0.09},"p90":{"mean_delta":3.8712,"mc_se":0.2562},"mean":{"mean_delta":-3.9577,"mc_se":0.056},"prop_gt30":{"mean_delta":-0.0851,"mc_se":0.0013}},"extravasation_negative":{"median":{"mean_delta":-5.4712,"mc_se":0.0453},"p90":{"mean_delta":11.0209,"mc_se":0.1583},"mean":{"mean_delta":0.2605,"mc_se":0.0039},"prop_gt30":{"mean_delta":-0.0146,"mc_se":0.0003}},"other_injured":{"median":{"mean_delta":-6.6885,"mc_se":0.065},"p90":{"mean_delta":7.8365,"mc_se":0.1519},"mean":{"mean_delta":-2.608,"mc_se":0.032},"prop_gt30":{"mean_delta":-0.0638,"mc_se":0.0008}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-7.1823,"mc_se":0.0815},"p90":{"mean_delta":3.8897,"mc_se":0.2309},"mean":{"mean_delta":-4.0905,"mc_se":0.0511},"prop_gt30":{"mean_delta":-0.0884,"mc_se":0.0012}}},"probe_extravasation_ctfm":{"all":{"median":{"mean_delta":-5.5986,"mc_se":0.0462},"p90":{"mean_delta":10.8261,"mc_se":0.1573},"mean":{"mean_delta":-0.0069,"mc_se":0.0004},"prop_gt30":{"mean_delta":-0.0192,"mc_se":0.0003}},"extravasation_positive":{"median":{"mean_delta":-6.4278,"mc_se":0.0839},"p90":{"mean_delta":7.9046,"mc_se":0.2198},"mean":{"mean_delta":-2.0973,"mc_se":0.0527},"prop_gt30":{"mean_delta":-0.0539,"mc_se":0.0013}},"extravasation_negative":{"median":{"mean_delta":-5.5391,"mc_se":0.0456},"p90":{"mean_delta":10.9046,"mc_se":0.1585},"mean":{"mean_delta":0.135,"mc_se":0.0036},"prop_gt30":{"mean_delta":-0.0169,"mc_se":0.0003}},"other_injured":{"median":{"mean_delta":-6.1072,"mc_se":0.0613},"p90":{"mean_delta":9.8327,"mc_se":0.161},"mean":{"mean_delta":-1.1607,"mc_se":0.0278},"prop_gt30":{"mean_delta":-0.0387,"mc_se":0.0007}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-6.1527,"mc_se":0.0773},"p90":{"mean_delta":9.441,"mc_se":0.1967},"mean":{"mean_delta":-1.2167,"mc_se":0.0516},"prop_gt30":{"mean_delta":-0.039,"mc_se":0.0012}}},"probe_extravasation_fusion":{"all":{"median":{"mean_delta":-5.5991,"mc_se":0.0462},"p90":{"mean_delta":10.839,"mc_se":0.1573},"mean":{"mean_delta":-0.0076,"mc_se":0.0004},"prop_gt30":{"mean_delta":-0.0191,"mc_se":0.0003}},"extravasation_positive":{"median":{"mean_delta":-7.1548,"mc_se":0.0888},"p90":{"mean_delta":3.7174,"mc_se":0.2732},"mean":{"mean_delta":-4.0039,"mc_se":0.0557},"prop_gt30":{"mean_delta":-0.0872,"mc_se":0.0013}},"extravasation_negative":{"median":{"mean_delta":-5.4703,"mc_se":0.0453},"p90":{"mean_delta":11.0015,"mc_se":0.1594},"mean":{"mean_delta":0.2633,"mc_se":0.0038},"prop_gt30":{"mean_delta":-0.0145,"mc_se":0.0003}},"other_injured":{"median":{"mean_delta":-6.643,"mc_se":0.0644},"p90":{"mean_delta":8.0518,"mc_se":0.1522},"mean":{"mean_delta":-2.4485,"mc_se":0.0296},"prop_gt30":{"mean_delta":-0.0601,"mc_se":0.0008}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-7.1067,"mc_se":0.0818},"p90":{"mean_delta":4.4483,"mc_se":0.2301},"mean":{"mean_delta":-3.8364,"mc_se":0.0548},"prop_gt30":{"mean_delta":-0.0837,"mc_se":0.0012}}},"probe_high_grade_solid_organ_fusion":{"all":{"median":{"mean_delta":-5.605,"mc_se":0.0463},"p90":{"mean_delta":10.809,"mc_se":0.1566},"mean":{"mean_delta":-0.0073,"mc_se":0.0004},"prop_gt30":{"mean_delta":-0.0191,"mc_se":0.0003}},"extravasation_positive":{"median":{"mean_delta":-6.711,"mc_se":0.0868},"p90":{"mean_delta":7.1908,"mc_se":0.2321},"mean":{"mean_delta":-2.666,"mc_se":0.0548},"prop_gt30":{"mean_delta":-0.0643,"mc_se":0.0013}},"extravasation_negative":{"median":{"mean_delta":-5.521,"mc_se":0.0458},"p90":{"mean_delta":10.9133,"mc_se":0.1581},"mean":{"mean_delta":0.1733,"mc_se":0.0038},"prop_gt30":{"mean_delta":-0.016,"mc_se":0.0003}},"other_injured":{"median":{"mean_delta":-7.5418,"mc_se":0.0686},"p90":{"mean_delta":1.9231,"mc_se":0.1785},"mean":{"mean_delta":-5.1121,"mc_se":0.0295},"prop_gt30":{"mean_delta":-0.1062,"mc_se":0.0008}},"high_grade_solid_organ_positive":{"median":{"mean_delta":-8.3064,"mc_se":0.0863},"p90":{"mean_delta":-10.4074,"mc_se":0.3281},"mean":{"mean_delta":-7.7734,"mc_se":0.048},"prop_gt30":{"mean_delta":-0.1513,"mc_se":0.0012}}}}}},"bootstrap":{"n_reps":200,"panel_streams_per_fold":5,"seed":2026,"summary":{"fifo":{"all":{"median":{"ci_low":9.7039,"ci_high":9.7039,"point_base":10.3654},"p90":{"ci_low":38.1684,"ci_high":38.1684,"point_base":40.5534},"mean":{"ci_low":15.1007,"ci_high":15.1007,"point_base":16.0201},"prop_gt30":{"ci_low":0.1556,"ci_high":0.1556,"point_base":0.1724}},"extravasation_positive":{"median":{"ci_low":9.1705,"ci_high":10.4959,"point_base":10.4266},"p90":{"ci_low":35.6997,"ci_high":40.1707,"point_base":39.9411},"mean":{"ci_low":14.6018,"ci_high":15.7454,"point_base":16.0074},"prop_gt30":{"ci_low":0.1446,"ci_high":0.1677,"point_base":0.1721}},"extravasation_negative":{"median":{"ci_low":9.6583,"ci_high":9.7549,"point_base":10.3681},"p90":{"ci_low":37.9843,"ci_high":38.3292,"point_base":40.5516},"mean":{"ci_low":15.0547,"ci_high":15.1347,"point_base":16.021},"prop_gt30":{"ci_low":0.1547,"ci_high":0.1563,"point_base":0.1724}},"other_injured":{"median":{"ci_low":9.4328,"ci_high":10.0195,"point_base":10.3884},"p90":{"ci_low":37.0253,"ci_high":39.1236,"point_base":40.445},"mean":{"ci_low":14.8213,"ci_high":15.3939,"point_base":16.0274},"prop_gt30":{"ci_low":0.1494,"ci_high":0.1621,"point_base":0.1724}},"high_grade_solid_organ_positive":{"median":{"ci_low":9.2032,"ci_high":10.3479,"point_base":10.3735},"p90":{"ci_low":36.3209,"ci_high":39.5217,"point_base":40.2601},"mean":{"ci_low":14.6331,"ci_high":15.5768,"point_base":16.0174},"prop_gt30":{"ci_low":0.145,"ci_high":0.1655,"point_base":0.1728}}},"zeroshot_extravasation":{"all":{"median":{"ci_low":6.0335,"ci_high":6.1219,"point_base":6.3027},"p90":{"ci_low":54.1035,"ci_high":54.9774,"point_base":57.3997},"mean":{"ci_low":15.0891,"ci_high":15.0948,"point_base":16.0119},"prop_gt30":{"ci_low":0.1677,"ci_high":0.1697,"point_base":0.182}},"extravasation_positive":{"median":{"ci_low":5.2201,"ci_high":5.9197,"point_base":5.746},"p90":{"ci_low":37.6204,"ci_high":49.3663,"point_base":47.1309},"mean":{"ci_low":12.0458,"ci_high":14.2854,"point_base":14.05},"prop_gt30":{"ci_low":0.1173,"ci_high":0.1573,"point_base":0.1488}},"extravasation_negative":{"median":{"ci_low":6.068,"ci_high":6.1702,"point_base":6.3472},"p90":{"ci_low":54.4593,"ci_high":55.4837,"point_base":57.7684},"mean":{"ci_low":15.1426,"ci_high":15.3016,"point_base":16.1454},"prop_gt30":{"ci_low":0.1691,"ci_high":0.1727,"point_base":0.1842}},"other_injured":{"median":{"ci_low":5.2229,"ci_high":5.5385,"point_base":5.5476},"p90":{"ci_low":36.1688,"ci_high":42.8317,"point_base":42.9906},"mean":{"ci_low":11.8209,"ci_high":12.8407,"point_base":13.0359},"prop_gt30":{"ci_low":0.1124,"ci_high":0.1297,"point_base":0.1312}},"high_grade_solid_organ_positive":{"median":{"ci_low":4.894,"ci_high":5.4089,"point_base":5.2898},"p90":{"ci_low":27.469,"ci_high":35.8858,"point_base":34.5367},"mean":{"ci_low":10.2254,"ci_high":11.7379,"point_base":11.655},"prop_gt30":{"ci_low":0.0857,"ci_high":0.1111,"point_base":0.1069}}},"probe_extravasation_merlin":{"all":{"median":{"ci_low":6.0382,"ci_high":6.1166,"point_base":6.297},"p90":{"ci_low":54.2033,"ci_high":54.9803,"point_base":57.359},"mean":{"ci_low":15.0895,"ci_high":15.0952,"point_base":16.012},"prop_gt30":{"ci_low":0.1677,"ci_high":0.1698,"point_base":0.1821}},"extravasation_positive":{"median":{"ci_low":4.8905,"ci_high":5.4968,"point_base":5.3723},"p90":{"ci_low":29.7687,"ci_high":41.5641,"point_base":38.5401},"mean":{"ci_low":10.6212,"ci_high":12.7464,"point_base":12.3758},"prop_gt30":{"ci_low":0.0937,"ci_high":0.1306,"point_base":0.1203}},"extravasation_negative":{"median":{"ci_low":6.0979,"ci_high":6.2036,"point_base":6.3764},"p90":{"ci_low":54.9459,"ci_high":55.876,"point_base":58.0569},"mean":{"ci_low":15.2451,"ci_high":15.4108,"point_base":16.2593},"prop_gt30":{"ci_low":0.171,"ci_high":0.1744,"point_base":0.1863}},"other_injured":{"median":{"ci_low":5.3269,"ci_high":5.6749,"point_base":5.671},"p90":{"ci_low":39.165,"ci_high":45.4798,"point_base":45.9507},"mean":{"ci_low":12.2585,"ci_high":13.2812,"point_base":13.5858},"prop_gt30":{"ci_low":0.1212,"ci_high":0.138,"point_base":0.1405}},"high_grade_solid_organ_positive":{"median":{"ci_low":4.954,"ci_high":5.5092,"point_base":5.3641},"p90":{"ci_low":30.2202,"ci_high":39.8009,"point_base":38.1088},"mean":{"ci_low":10.7687,"ci_high":12.3868,"point_base":12.2634},"prop_gt30":{"ci_low":0.096,"ci_high":0.1237,"point_base":0.1184}}},"probe_extravasation_ctfm":{"all":{"median":{"ci_low":6.0405,"ci_high":6.1095,"point_base":6.2983},"p90":{"ci_low":54.2674,"ci_high":55.0048,"point_base":57.4045},"mean":{"ci_low":15.0891,"ci_high":15.0955,"point_base":16.0119},"prop_gt30":{"ci_low":0.1675,"ci_high":0.1699,"point_base":0.182}},"extravasation_positive":{"median":{"ci_low":5.2456,"ci_high":5.9704,"point_base":5.7969},"p90":{"ci_low":36.7412,"ci_high":47.7862,"point_base":45.9355},"mean":{"ci_low":12.0581,"ci_high":14.1572,"point_base":13.9425},"prop_gt30":{"ci_low":0.118,"ci_high":0.1532,"point_base":0.1457}},"extravasation_negative":{"median":{"ci_low":6.0642,"ci_high":6.1562,"point_base":6.3371},"p90":{"ci_low":54.6504,"ci_high":55.6257,"point_base":57.8368},"mean":{"ci_low":15.154,"ci_high":15.2996,"point_base":16.1528},"prop_gt30":{"ci_low":0.1694,"ci_high":0.173,"point_base":0.1845}},"other_injured":{"median":{"ci_low":5.6233,"ci_high":6.0283,"point_base":6.0096},"p90":{"ci_low":45.6469,"ci_high":51.597,"point_base":51.9657},"mean":{"ci_low":13.5317,"ci_high":14.7355,"point_base":14.8749},"prop_gt30":{"ci_low":0.1414,"ci_high":0.1615,"point_base":0.1623}},"high_grade_solid_organ_positive":{"median":{"ci_low":5.4667,"ci_high":6.1938,"point_base":5.991},"p90":{"ci_low":43.5469,"ci_high":52.515,"point_base":51.0179},"mean":{"ci_low":13.2354,"ci_high":15.1352,"point_base":14.8991},"prop_gt30":{"ci_low":0.1356,"ci_high":0.1733,"point_base":0.1627}}},"probe_extravasation_fusion":{"all":{"median":{"ci_low":6.0371,"ci_high":6.1128,"point_base":6.3009},"p90":{"ci_low":54.248,"ci_high":55.0622,"point_base":57.4002},"mean":{"ci_low":15.0895,"ci_high":15.0948,"point_base":16.0119},"prop_gt30":{"ci_low":0.1676,"ci_high":0.17,"point_base":0.182}},"extravasation_positive":{"median":{"ci_low":4.9129,"ci_high":5.5167,"point_base":5.37},"p90":{"ci_low":29.978,"ci_high":40.6693,"point_base":38.0543},"mean":{"ci_low":10.5442,"ci_high":12.6045,"point_base":12.2852},"prop_gt30":{"ci_low":0.0926,"ci_high":0.1276,"point_base":0.1183}},"extravasation_negative":{"median":{"ci_low":6.1015,"ci_high":6.1951,"point_base":6.3801},"p90":{"ci_low":54.9948,"ci_high":55.9015,"point_base":58.1267},"mean":{"ci_low":15.261,"ci_high":15.4145,"point_base":16.2656},"prop_gt30":{"ci_low":0.1711,"ci_high":0.1745,"point_base":0.1864}},"other_injured":{"median":{"ci_low":5.3298,"ci_high":5.7182,"point_base":5.705},"p90":{"ci_low":39.9285,"ci_high":46.4577,"point_base":46.804},"mean":{"ci_low":12.4347,"ci_high":13.5268,"point_base":13.7425},"prop_gt30":{"ci_low":0.1236,"ci_high":0.1409,"point_base":0.1433}},"high_grade_solid_organ_positive":{"median":{"ci_low":5.0133,"ci_high":5.5444,"point_base":5.4174},"p90":{"ci_low":31.2383,"ci_high":40.9166,"point_base":39.1495},"mean":{"ci_low":10.9598,"ci_high":12.6335,"point_base":12.4574},"prop_gt30":{"ci_low":0.0986,"ci_high":0.1265,"point_base":0.1215}}},"probe_high_grade_solid_organ_fusion":{"all":{"median":{"ci_low":6.0392,"ci_high":6.1115,"point_base":6.3042},"p90":{"ci_low":54.2112,"ci_high":54.9784,"point_base":57.386},"mean":{"ci_low":15.0897,"ci_high":15.0952,"point_base":16.0119},"prop_gt30":{"ci_low":0.1677,"ci_high":0.1699,"point_base":0.182}},"extravasation_positive":{"median":{"ci_low":5.0953,"ci_high":5.7548,"point_base":5.6462},"p90":{"ci_low":34.5361,"ci_high":46.9412,"point_base":44.4149},"mean":{"ci_low":11.6411,"ci_high":13.892,"point_base":13.5477},"prop_gt30":{"ci_low":0.1121,"ci_high":0.1478,"point_base":0.1404}},"extravasation_negative":{"median":{"ci_low":6.0845,"ci_high":6.1755,"point_base":6.3587},"p90":{"ci_low":54.7457,"ci_high":55.664,"point_base":57.866},"mean":{"ci_low":15.1737,"ci_high":15.3271,"point_base":16.1796},"prop_gt30":{"ci_low":0.1698,"ci_high":0.1734,"point_base":0.1849}},"other_injured":{"median":{"ci_low":4.8692,"ci_high":5.1542,"point_base":5.1814},"p90":{"ci_low":27.5588,"ci_high":33.0107,"point_base":33.5814},"mean":{"ci_low":10.2291,"ci_high":11.1313,"point_base":11.3652},"prop_gt30":{"ci_low":0.0869,"ci_high":0.1022,"point_base":0.1038}},"high_grade_solid_organ_positive":{"median":{"ci_low":4.3577,"ci_high":4.8206,"point_base":4.7098},"p90":{"ci_low":16.9894,"ci_high":22.7281,"point_base":21.8563},"mean":{"ci_low":7.9032,"ci_high":9.0969,"point_base":9.0729},"prop_gt30":{"ci_low":0.0512,"ci_high":0.0681,"point_base":0.0672}}}},"note":"Protocol full run uses 2,000 patient bootstraps replaying 5 paired streams per fold; this run used --sim-bootstrap-reps to control CPU time."}},"threeway":{"cohort":{"folds":{"0":100,"1":100,"2":100,"3":100,"4":100},"targets":{"high_grade_solid_organ":{"label":"High-grade solid-organ","n":500,"positives":46,"prevalence":0.092},"bowel":{"label":"Bowel","n":500,"positives":10,"prevalence":0.02},"spleen":{"label":"Spleen","n":500,"positives":46,"prevalence":0.092},"liver":{"label":"Liver","n":500,"positives":54,"prevalence":0.108},"kidney":{"label":"Kidney","n":500,"positives":28,"prevalence":0.056},"any_injury":{"label":"Any injury","n":500,"positives":137,"prevalence":0.274},"extravasation":{"label":"Active extravasation","n":500,"positives":33,"prevalence":0.066}}},"methods":[{"key":"merlin","label":"Merlin 2,048-D"},{"key":"ctfm","label":"CT-FM 512-D"},{"key":"pillar0","label":"Pillar0 1,152-D"},{"key":"fusion","label":"3-way fusion 3,712-D"}],"probe":{"high_grade_solid_organ":{"merlin":{"auroc":{"point":0.7683,"lo":0.7043,"hi":0.8366},"ap":{"point":0.2828,"lo":0.2238,"hi":0.4314},"pooled_auroc":0.7747,"pooled_ap":0.2702,"brier":0.0804,"ece":0.0446},"ctfm":{"auroc":{"point":0.4861,"lo":0.3891,"hi":0.5848},"ap":{"point":0.1313,"lo":0.0951,"hi":0.2419},"pooled_auroc":0.4425,"pooled_ap":0.0956,"brier":0.1533,"ece":0.1617},"pillar0":{"auroc":{"point":0.8866,"lo":0.8501,"hi":0.9227},"ap":{"point":0.4391,"lo":0.3598,"hi":0.6083},"pooled_auroc":0.8678,"pooled_ap":0.3715,"brier":0.071,"ece":0.0383},"fusion":{"auroc":{"point":0.8431,"lo":0.7893,"hi":0.8977},"ap":{"point":0.3937,"lo":0.3159,"hi":0.5478},"pooled_auroc":0.8347,"pooled_ap":0.3707,"brier":0.0743,"ece":0.0441}},"bowel":{"merlin":{"auroc":{"point":0.8296,"lo":0.7262,"hi":0.9228},"ap":{"point":0.2315,"lo":0.093,"hi":0.4738},"pooled_auroc":0.8104,"pooled_ap":0.1952,"brier":0.0193,"ece":0.0174},"ctfm":{"auroc":{"point":0.3143,"lo":0.1505,"hi":0.4656},"ap":{"point":0.0337,"lo":0.0182,"hi":0.1055},"pooled_auroc":0.4069,"pooled_ap":0.0223,"brier":0.0274,"ece":0.0244},"pillar0":{"auroc":{"point":0.5929,"lo":0.4383,"hi":0.759},"ap":{"point":0.0899,"lo":0.0386,"hi":0.269},"pooled_auroc":0.541,"pooled_ap":0.0492,"brier":0.0206,"ece":0.0171},"fusion":{"auroc":{"point":0.7133,"lo":0.5171,"hi":0.9071},"ap":{"point":0.2116,"lo":0.072,"hi":0.4705},"pooled_auroc":0.7073,"pooled_ap":0.0896,"brier":0.0433,"ece":0.0454}},"spleen":{"merlin":{"auroc":{"point":0.8045,"lo":0.7496,"hi":0.8565},"ap":{"point":0.2847,"lo":0.232,"hi":0.4504},"pooled_auroc":0.7364,"pooled_ap":0.2241,"brier":0.0875,"ece":0.0591},"ctfm":{"auroc":{"point":0.5117,"lo":0.4145,"hi":0.6104},"ap":{"point":0.1379,"lo":0.1048,"hi":0.2362},"pooled_auroc":0.5267,"pooled_ap":0.1359,"brier":0.1052,"ece":0.0881},"pillar0":{"auroc":{"point":0.8083,"lo":0.7427,"hi":0.8669},"ap":{"point":0.4021,"lo":0.3176,"hi":0.5392},"pooled_auroc":0.7813,"pooled_ap":0.3384,"brier":0.0745,"ece":0.0373},"fusion":{"auroc":{"point":0.8164,"lo":0.7655,"hi":0.8669},"ap":{"point":0.3144,"lo":0.2568,"hi":0.4838},"pooled_auroc":0.7747,"pooled_ap":0.2885,"brier":0.0817,"ece":0.0614}},"liver":{"merlin":{"auroc":{"point":0.7712,"lo":0.6938,"hi":0.8451},"ap":{"point":0.3905,"lo":0.3063,"hi":0.5382},"pooled_auroc":0.7675,"pooled_ap":0.3192,"brier":0.0915,"ece":0.0512},"ctfm":{"auroc":{"point":0.6712,"lo":0.5862,"hi":0.7534},"ap":{"point":0.2471,"lo":0.1925,"hi":0.3753},"pooled_auroc":0.6593,"pooled_ap":0.2028,"brier":0.1157,"ece":0.0818},"pillar0":{"auroc":{"point":0.7634,"lo":0.6918,"hi":0.829},"ap":{"point":0.3842,"lo":0.293,"hi":0.5273},"pooled_auroc":0.7477,"pooled_ap":0.3463,"brier":0.0858,"ece":0.0316},"fusion":{"auroc":{"point":0.778,"lo":0.6928,"hi":0.8588},"ap":{"point":0.4452,"lo":0.3504,"hi":0.6129},"pooled_auroc":0.7208,"pooled_ap":0.3298,"brier":0.1098,"ece":0.0976}},"kidney":{"merlin":{"auroc":{"point":0.6365,"lo":0.4965,"hi":0.7662},"ap":{"point":0.2032,"lo":0.1362,"hi":0.3563},"pooled_auroc":0.5987,"pooled_ap":0.1189,"brier":0.0585,"ece":0.0333},"ctfm":{"auroc":{"point":0.6214,"lo":0.5211,"hi":0.7183},"ap":{"point":0.1414,"lo":0.0792,"hi":0.2756},"pooled_auroc":0.5187,"pooled_ap":0.0659,"brier":0.0739,"ece":0.0558},"pillar0":{"auroc":{"point":0.6912,"lo":0.5606,"hi":0.813},"ap":{"point":0.2128,"lo":0.1302,"hi":0.3701},"pooled_auroc":0.6484,"pooled_ap":0.1369,"brier":0.0543,"ece":0.039},"fusion":{"auroc":{"point":0.6752,"lo":0.5394,"hi":0.8063},"ap":{"point":0.2409,"lo":0.149,"hi":0.4057},"pooled_auroc":0.6963,"pooled_ap":0.1355,"brier":0.0755,"ece":0.0623}},"any_injury":{"merlin":{"auroc":{"point":0.7534,"lo":0.7055,"hi":0.7995},"ap":{"point":0.5504,"lo":0.4872,"hi":0.6457},"pooled_auroc":0.749,"pooled_ap":0.5312,"brier":0.172,"ece":0.0618},"ctfm":{"auroc":{"point":0.5941,"lo":0.5385,"hi":0.6508},"ap":{"point":0.3531,"lo":0.3084,"hi":0.4419},"pooled_auroc":0.5937,"pooled_ap":0.3304,"brier":0.201,"ece":0.0537},"pillar0":{"auroc":{"point":0.7835,"lo":0.7366,"hi":0.8281},"ap":{"point":0.5887,"lo":0.5247,"hi":0.682},"pooled_auroc":0.7739,"pooled_ap":0.5505,"brier":0.1664,"ece":0.0711},"fusion":{"auroc":{"point":0.7626,"lo":0.7137,"hi":0.8108},"ap":{"point":0.5668,"lo":0.4997,"hi":0.6597},"pooled_auroc":0.737,"pooled_ap":0.4849,"brier":0.1924,"ece":0.1213}},"extravasation":{"merlin":{"auroc":{"point":0.6069,"lo":0.4992,"hi":0.7132},"ap":{"point":0.1492,"lo":0.1049,"hi":0.2873},"pooled_auroc":0.6035,"pooled_ap":0.1101,"brier":0.0661,"ece":0.0376},"ctfm":{"auroc":{"point":0.4878,"lo":0.3908,"hi":0.5873},"ap":{"point":0.09,"lo":0.0694,"hi":0.1634},"pooled_auroc":0.4769,"pooled_ap":0.0651,"brier":0.0739,"ece":0.0506},"pillar0":{"auroc":{"point":0.6885,"lo":0.6003,"hi":0.7697},"ap":{"point":0.1595,"lo":0.1046,"hi":0.2828},"pooled_auroc":0.6812,"pooled_ap":0.1119,"brier":0.0629,"ece":0.0407},"fusion":{"auroc":{"point":0.6261,"lo":0.5213,"hi":0.7306},"ap":{"point":0.1253,"lo":0.0946,"hi":0.2341},"pooled_auroc":0.6396,"pooled_ap":0.0997,"brier":0.0692,"ece":0.0538}}},"deltas":{"high_grade_solid_organ":{"merlin_minus_ctfm":{"delta":0.2823,"lo":0.1769,"hi":0.3912,"prob_gt_0":1.0,"n_defined":1993,"n_undefined":7},"merlin_minus_pillar0":{"delta":-0.1183,"lo":-0.1874,"hi":-0.047,"prob_gt_0":0.0015,"n_defined":1993,"n_undefined":7},"merlin_minus_fusion":{"delta":-0.0748,"lo":-0.1181,"hi":-0.0319,"prob_gt_0":0.0005,"n_defined":1993,"n_undefined":7},"ctfm_minus_pillar0":{"delta":-0.4005,"lo":-0.4977,"hi":-0.3064,"prob_gt_0":0.0,"n_defined":1993,"n_undefined":7},"ctfm_minus_fusion":{"delta":-0.357,"lo":-0.4549,"hi":-0.2617,"prob_gt_0":0.0,"n_defined":1993,"n_undefined":7},"pillar0_minus_fusion":{"delta":0.0435,"lo":-0.0049,"hi":0.0947,"prob_gt_0":0.9634,"n_defined":1993,"n_undefined":7}},"bowel":{"merlin_minus_ctfm":{"delta":0.5153,"lo":0.4051,"hi":0.6374,"prob_gt_0":1.0,"n_defined":1015,"n_undefined":985},"merlin_minus_pillar0":{"delta":0.2367,"lo":0.145,"hi":0.3199,"prob_gt_0":1.0,"n_defined":1015,"n_undefined":985},"merlin_minus_fusion":{"delta":0.1163,"lo":-0.0056,"hi":0.2411,"prob_gt_0":0.9645,"n_defined":1015,"n_undefined":985},"ctfm_minus_pillar0":{"delta":-0.2786,"lo":-0.4391,"hi":-0.1298,"prob_gt_0":0.0,"n_defined":1015,"n_undefined":985},"ctfm_minus_fusion":{"delta":-0.399,"lo":-0.5318,"hi":-0.273,"prob_gt_0":0.0,"n_defined":1015,"n_undefined":985},"pillar0_minus_fusion":{"delta":-0.1204,"lo":-0.2414,"hi":0.0038,"prob_gt_0":0.0325,"n_defined":1015,"n_undefined":985}},"spleen":{"merlin_minus_ctfm":{"delta":0.2927,"lo":0.1856,"hi":0.402,"prob_gt_0":1.0,"n_defined":1996,"n_undefined":4},"merlin_minus_pillar0":{"delta":-0.0038,"lo":-0.0717,"hi":0.0669,"prob_gt_0":0.4499,"n_defined":1996,"n_undefined":4},"merlin_minus_fusion":{"delta":-0.0119,"lo":-0.0527,"hi":0.0316,"prob_gt_0":0.2776,"n_defined":1996,"n_undefined":4},"ctfm_minus_pillar0":{"delta":-0.2965,"lo":-0.4166,"hi":-0.1783,"prob_gt_0":0.0,"n_defined":1996,"n_undefined":4},"ctfm_minus_fusion":{"delta":-0.3047,"lo":-0.4026,"hi":-0.2105,"prob_gt_0":0.0,"n_defined":1996,"n_undefined":4},"pillar0_minus_fusion":{"delta":-0.0081,"lo":-0.0643,"hi":0.0426,"prob_gt_0":0.3943,"n_defined":1996,"n_undefined":4}},"liver":{"merlin_minus_ctfm":{"delta":0.1,"lo":0.0186,"hi":0.1811,"prob_gt_0":0.9915,"n_defined":1999,"n_undefined":1},"merlin_minus_pillar0":{"delta":0.0078,"lo":-0.0675,"hi":0.086,"prob_gt_0":0.5753,"n_defined":1999,"n_undefined":1},"merlin_minus_fusion":{"delta":-0.0068,"lo":-0.0535,"hi":0.0415,"prob_gt_0":0.3857,"n_defined":1999,"n_undefined":1},"ctfm_minus_pillar0":{"delta":-0.0922,"lo":-0.1835,"hi":0.0,"prob_gt_0":0.0255,"n_defined":1999,"n_undefined":1},"ctfm_minus_fusion":{"delta":-0.1068,"lo":-0.1779,"hi":-0.0334,"prob_gt_0":0.006,"n_defined":1999,"n_undefined":1},"pillar0_minus_fusion":{"delta":-0.0146,"lo":-0.076,"hi":0.0469,"prob_gt_0":0.3317,"n_defined":1999,"n_undefined":1}},"kidney":{"merlin_minus_ctfm":{"delta":0.015,"lo":-0.1626,"hi":0.1854,"prob_gt_0":0.5762,"n_defined":1904,"n_undefined":96},"merlin_minus_pillar0":{"delta":-0.0547,"lo":-0.1523,"hi":0.0287,"prob_gt_0":0.1166,"n_defined":1904,"n_undefined":96},"merlin_minus_fusion":{"delta":-0.0387,"lo":-0.1091,"hi":0.0247,"prob_gt_0":0.1176,"n_defined":1904,"n_undefined":96},"ctfm_minus_pillar0":{"delta":-0.0698,"lo":-0.2249,"hi":0.0841,"prob_gt_0":0.187,"n_defined":1904,"n_undefined":96},"ctfm_minus_fusion":{"delta":-0.0538,"lo":-0.2125,"hi":0.108,"prob_gt_0":0.2547,"n_defined":1904,"n_undefined":96},"pillar0_minus_fusion":{"delta":0.016,"lo":-0.039,"hi":0.0751,"prob_gt_0":0.7206,"n_defined":1904,"n_undefined":96}},"any_injury":{"merlin_minus_ctfm":{"delta":0.1594,"lo":0.0948,"hi":0.2229,"prob_gt_0":1.0,"n_defined":2000,"n_undefined":0},"merlin_minus_pillar0":{"delta":-0.03,"lo":-0.0813,"hi":0.0202,"prob_gt_0":0.12,"n_defined":2000,"n_undefined":0},"merlin_minus_fusion":{"delta":-0.0091,"lo":-0.0406,"hi":0.0238,"prob_gt_0":0.3055,"n_defined":2000,"n_undefined":0},"ctfm_minus_pillar0":{"delta":-0.1894,"lo":-0.2543,"hi":-0.1234,"prob_gt_0":0.0,"n_defined":2000,"n_undefined":0},"ctfm_minus_fusion":{"delta":-0.1685,"lo":-0.2254,"hi":-0.1096,"prob_gt_0":0.0,"n_defined":2000,"n_undefined":0},"pillar0_minus_fusion":{"delta":0.0209,"lo":-0.0144,"hi":0.0545,"prob_gt_0":0.8695,"n_defined":2000,"n_undefined":0}},"extravasation":{"merlin_minus_ctfm":{"delta":0.1191,"lo":-0.0259,"hi":0.2687,"prob_gt_0":0.9478,"n_defined":1993,"n_undefined":7},"merlin_minus_pillar0":{"delta":-0.0815,"lo":-0.1803,"hi":0.0141,"prob_gt_0":0.0532,"n_defined":1993,"n_undefined":7},"merlin_minus_fusion":{"delta":-0.0192,"lo":-0.0814,"hi":0.0391,"prob_gt_0":0.2699,"n_defined":1993,"n_undefined":7},"ctfm_minus_pillar0":{"delta":-0.2007,"lo":-0.339,"hi":-0.0572,"prob_gt_0":0.005,"n_defined":1993,"n_undefined":7},"ctfm_minus_fusion":{"delta":-0.1383,"lo":-0.275,"hi":-0.0143,"prob_gt_0":0.0156,"n_defined":1993,"n_undefined":7},"pillar0_minus_fusion":{"delta":0.0623,"lo":-0.0145,"hi":0.1374,"prob_gt_0":0.9413,"n_defined":1993,"n_undefined":7}}},"zeroshot":{"bowel":{"ensemble_auroc":{"point":0.6314,"lo":0.4675,"hi":0.7971},"ensemble_ap":{"point":0.1567,"lo":0.0144,"hi":0.4227},"prompt_mean":0.6138,"prompt_sd":0.1049,"prompt_min":0.4755,"prompt_max":0.7657,"prompt_range":0.2902,"sign_change_fraction":0.842,"spearman_mean":0.4401},"spleen":{"ensemble_auroc":{"point":0.7429,"lo":0.6722,"hi":0.8129},"ensemble_ap":{"point":0.2326,"lo":0.1481,"hi":0.3548},"prompt_mean":0.6738,"prompt_sd":0.051,"prompt_min":0.6083,"prompt_max":0.7287,"prompt_range":0.1204,"sign_change_fraction":0.686,"spearman_mean":0.4485},"liver":{"ensemble_auroc":{"point":0.6867,"lo":0.6166,"hi":0.7577},"ensemble_ap":{"point":0.1791,"lo":0.1333,"hi":0.2541},"prompt_mean":0.6445,"prompt_sd":0.0487,"prompt_min":0.5397,"prompt_max":0.7052,"prompt_range":0.1655,"sign_change_fraction":0.82,"spearman_mean":0.4482},"kidney":{"ensemble_auroc":{"point":0.6746,"lo":0.5663,"hi":0.7712},"ensemble_ap":{"point":0.1693,"lo":0.0717,"hi":0.3192},"prompt_mean":0.6343,"prompt_sd":0.0793,"prompt_min":0.5338,"prompt_max":0.7325,"prompt_range":0.1987,"sign_change_fraction":0.75,"spearman_mean":0.4134},"any_injury":{"ensemble_auroc":{"point":0.6639,"lo":0.6132,"hi":0.7135},"ensemble_ap":{"point":0.4079,"lo":0.3361,"hi":0.4967},"prompt_mean":0.6416,"prompt_sd":0.0766,"prompt_min":0.5187,"prompt_max":0.7232,"prompt_range":0.2044,"sign_change_fraction":0.892,"spearman_mean":0.4759},"extravasation":{"ensemble_auroc":{"point":0.6502,"lo":0.547,"hi":0.7507},"ensemble_ap":{"point":0.1775,"lo":0.0852,"hi":0.3115},"prompt_mean":0.6217,"prompt_sd":0.0612,"prompt_min":0.5387,"prompt_max":0.6989,"prompt_range":0.1601,"sign_change_fraction":0.8,"spearman_mean":0.5343}},"fewshot":{"extravasation":{"merlin":{"auroc":0.5973,"auroc_sd":0.0684,"ap":0.119,"ap_sd":0.0317,"one_class_draw_fraction_n20":0.2133,"effective_n_mean":400.0},"ctfm":{"auroc":0.4462,"auroc_sd":0.1022,"ap":0.0784,"ap_sd":0.0257,"one_class_draw_fraction_n20":0.2133,"effective_n_mean":400.0},"pillar0":{"auroc":0.6695,"auroc_sd":0.0671,"ap":0.1375,"ap_sd":0.0193,"one_class_draw_fraction_n20":0.2133,"effective_n_mean":400.0},"fusion":{"auroc":0.5937,"auroc_sd":0.1009,"ap":0.1215,"ap_sd":0.0364,"one_class_draw_fraction_n20":0.2133,"effective_n_mean":400.0}},"bowel":{"merlin":{"auroc":0.8133,"auroc_sd":0.0835,"ap":0.2192,"ap_sd":0.1899,"one_class_draw_fraction_n20":0.5867,"effective_n_mean":400.0},"ctfm":{"auroc":0.3898,"auroc_sd":0.2821,"ap":0.0497,"ap_sd":0.0394,"one_class_draw_fraction_n20":0.5867,"effective_n_mean":400.0},"pillar0":{"auroc":0.7378,"auroc_sd":0.1261,"ap":0.1404,"ap_sd":0.1117,"one_class_draw_fraction_n20":0.5867,"effective_n_mean":400.0},"fusion":{"auroc":0.7357,"auroc_sd":0.1254,"ap":0.2908,"ap_sd":0.2163,"one_class_draw_fraction_n20":0.5867,"effective_n_mean":400.0}},"liver":{"merlin":{"auroc":0.7994,"auroc_sd":0.0646,"ap":0.4559,"ap_sd":0.1321,"one_class_draw_fraction_n20":0.1067,"effective_n_mean":400.0},"ctfm":{"auroc":0.7148,"auroc_sd":0.0754,"ap":0.2765,"ap_sd":0.0863,"one_class_draw_fraction_n20":0.1067,"effective_n_mean":400.0},"pillar0":{"auroc":0.7595,"auroc_sd":0.0671,"ap":0.3881,"ap_sd":0.101,"one_class_draw_fraction_n20":0.1067,"effective_n_mean":400.0},"fusion":{"auroc":0.7708,"auroc_sd":0.066,"ap":0.4552,"ap_sd":0.144,"one_class_draw_fraction_n20":0.1067,"effective_n_mean":400.0}},"kidney":{"merlin":{"auroc":0.6354,"auroc_sd":0.1473,"ap":0.1582,"ap_sd":0.0951,"one_class_draw_fraction_n20":0.3733,"effective_n_mean":400.0},"ctfm":{"auroc":0.6701,"auroc_sd":0.0872,"ap":0.1469,"ap_sd":0.083,"one_class_draw_fraction_n20":0.3733,"effective_n_mean":400.0},"pillar0":{"auroc":0.7254,"auroc_sd":0.0827,"ap":0.2406,"ap_sd":0.1081,"one_class_draw_fraction_n20":0.3733,"effective_n_mean":400.0},"fusion":{"auroc":0.6823,"auroc_sd":0.1287,"ap":0.2586,"ap_sd":0.1539,"one_class_draw_fraction_n20":0.3733,"effective_n_mean":400.0}},"spleen":{"merlin":{"auroc":0.7853,"auroc_sd":0.0695,"ap":0.3187,"ap_sd":0.1012,"one_class_draw_fraction_n20":0.12,"effective_n_mean":400.0},"ctfm":{"auroc":0.4792,"auroc_sd":0.1174,"ap":0.1247,"ap_sd":0.078,"one_class_draw_fraction_n20":0.12,"effective_n_mean":400.0},"pillar0":{"auroc":0.7906,"auroc_sd":0.0955,"ap":0.3751,"ap_sd":0.1897,"one_class_draw_fraction_n20":0.12,"effective_n_mean":400.0},"fusion":{"auroc":0.8149,"auroc_sd":0.0661,"ap":0.3146,"ap_sd":0.1025,"one_class_draw_fraction_n20":0.12,"effective_n_mean":400.0}},"any_injury":{"merlin":{"auroc":0.7221,"auroc_sd":0.0313,"ap":0.4978,"ap_sd":0.0461,"one_class_draw_fraction_n20":0.0,"effective_n_mean":400.0},"ctfm":{"auroc":0.5816,"auroc_sd":0.0459,"ap":0.3473,"ap_sd":0.0201,"one_class_draw_fraction_n20":0.0,"effective_n_mean":400.0},"pillar0":{"auroc":0.7718,"auroc_sd":0.0445,"ap":0.5791,"ap_sd":0.0879,"one_class_draw_fraction_n20":0.0,"effective_n_mean":400.0},"fusion":{"auroc":0.7682,"auroc_sd":0.039,"ap":0.5615,"ap_sd":0.0679,"one_class_draw_fraction_n20":0.0,"effective_n_mean":400.0}}}}};
+
+const fmt = (x, d) => (x === null || x === undefined || Number.isNaN(x)) ? "—" : Number(x).toFixed(d);
+const ciStr = (o, d=3) => `${fmt(o.point, d)} (${fmt(o.lo, d)}–${fmt(o.hi, d)})`;
+const pct = (x, d=1) => fmt(x * 100, d) + "%";
+const el = (id) => document.getElementById(id);
+
+const state = {
+  target: "high_grade_solid_organ",
+  model: "merlin",
+  promptTarget: "bowel",
+  fsTarget: "bowel",
+  scenario: "base",
+  endpoint: "extravasation_positive",
+  policy: "probe_extravasation_merlin",
+};
+
+const TARGET_KEYS = ["high_grade_solid_organ","bowel","spleen","liver","kidney","any_injury","extravasation"];
+const PROBE_KEYS = ["merlin","ctfm","fusion"];
+const ZERO_KEYS = ["bowel","spleen","liver","kidney","any_injury","extravasation"];
+const MODEL_LABELS = { zeroshot: "Merlin zero-shot", merlin: "Merlin 2,048-D probe", ctfm: "CT-FM 512-D probe", pillar0: "Pillar0 1,152-D probe", fusion: "Merlin + CT-FM fusion" };
+const MODEL_COLORS = { zeroshot: "zero", merlin: "merlin", ctfm: "ctfm", pillar0: "pillar0", fusion: "fusion" };
+const TW_METHOD_LABELS = { merlin: "Merlin 2,048-D", ctfm: "CT-FM 512-D", pillar0: "Pillar0 1,152-D", fusion: "3-way fusion 3,712-D" };
+const TW_DELTA_LABELS = {
+  merlin_minus_ctfm: "Merlin − CT-FM",
+  merlin_minus_pillar0: "Merlin − Pillar0",
+  merlin_minus_fusion: "Merlin − Fusion",
+  ctfm_minus_pillar0: "CT-FM − Pillar0",
+  ctfm_minus_fusion: "CT-FM − Fusion",
+  pillar0_minus_fusion: "Pillar0 − Fusion",
+};
+const POLICY_LABELS = {
+  fifo: "FIFO queue",
+  zeroshot_extravasation: "Merlin zero-shot extravasation policy",
+  probe_extravasation_merlin: "Merlin extravasation probe policy",
+  probe_extravasation_ctfm: "CT-FM extravasation probe policy",
+  probe_extravasation_fusion: "Fusion extravasation probe policy",
+  probe_high_grade_solid_organ_fusion: "High-grade solid-organ fusion probe policy",
+};
+const ENDPOINT_LABELS = {
+  extravasation_positive: "Active extravasation positive",
+  high_grade_solid_organ_positive: "High-grade solid-organ positive",
+  extravasation_negative: "Active extravasation negative",
+  other_injured: "Other injured",
+  all: "All patients",
+};
+
+/* ---------- header ---------- */
+(function initHeader(){
+  const m = DATA.meta;
+  const twm = m.threeway;
+  const tags = [
+    `${m.n_patients.toLocaleString()} patients`,
+    `${m.n_series.toLocaleString()} 3D CT series`,
+    `${m.gib.toFixed(2)} GiB`,
+    `5-fold patient-level`,
+    `${m.bootstrap_reps.toLocaleString()}-rep bootstrap · seed ${m.seed}`,
+    `Pillar0: ${twm.pillar0_status} · 500-pt 3-way · transformers==${twm.pillar0_transformers}`,
+    `3-way JSON ${twm.generated_at_utc}`,
+  ];
+  el("metaRow").innerHTML = tags.map(t => `<span class="tag">${t}</span>`).join("");
+
+  const merlinHG = DATA.probe.high_grade_solid_organ.merlin.auroc.point;
+  const zeroMin = Math.min(...ZERO_KEYS.map(t => DATA.zeroshot[t].ensemble_auroc.point));
+  const zeroMax = Math.max(...ZERO_KEYS.map(t => DATA.zeroshot[t].ensemble_auroc.point));
+  const tw = DATA.threeway;
+  const twHG = tw.probe.high_grade_solid_organ.pillar0.auroc.point;
+  const twEX = tw.probe.extravasation.pillar0.auroc.point;
+  const twBOme = tw.probe.bowel.merlin.auroc.point;
+  const twBOp0 = tw.probe.bowel.pillar0.auroc.point;
+  const twLI = tw.probe.liver.fusion.auroc.point;
+  const twSP = tw.probe.spleen.fusion.auroc.point;
+  const kpis = [
+    [fmt(merlinHG, 3), "Full cohort (3,147) best frozen-probe AUROC · high-grade solid-organ (Merlin 2,048-D)", ""],
+    [fmt(twHG, 3), "3-way (500) best AUROC · high-grade solid-organ (Pillar0 1,152-D)", ""],
+    [fmt(twEX, 3), "3-way (500) AUROC · active extravasation (Pillar0)", ""],
+    [fmt(twBOme, 3), `3-way (500) AUROC · bowel (Merlin; Pillar0 ${fmt(twBOp0, 3)})`, ""],
+    [`${fmt(twLI, 3)} / ${fmt(twSP, 3)}`, "3-way (500) AUROC · liver / spleen (3,712-D fusion)", ""],
+    [`${fmt(zeroMin, 2)}–${fmt(zeroMax, 2)}`, "Full cohort zero-shot ensemble AUROC range across six targets", ""],
+  ];
+  el("kpis").innerHTML = kpis.map(([n,l,c]) => `<div class="kpi"><div class="num ${c}">${n}</div><div class="lab">${l}</div></div>`).join("");
+})();
+
+/* ---------- Section 1: target/model explorer ---------- */
+function renderTargetChips(){
+  el("targetChips").innerHTML = TARGET_KEYS.map(k =>
+    `<button type="button" data-target="${k}" aria-pressed="${k===state.target}">${DATA.cohort.targets[k].label}</button>`).join("");
+  el("targetChips").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    state.target = b.dataset.target; renderTargetChips(); renderTarget();
+  }));
+}
+function renderModelBtns(){
+  const keys = ["zeroshot","merlin","ctfm","fusion"];
+  el("modelBtns").innerHTML = keys.map(k => {
+    const disabled = (k === "zeroshot" && !DATA.zeroshot[state.target]) ? "disabled" : "";
+    return `<button type="button" data-model="${k}" ${disabled} aria-pressed="${k===state.model}">${MODEL_LABELS[k]}</button>`;
+  }).join("");
+  el("modelBtns").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    if (b.disabled) return;
+    state.model = b.dataset.model; renderModelBtns(); renderTarget();
+  }));
+}
+function modelValue(t, m){
+  if (m === "zeroshot") {
+    const z = DATA.zeroshot[t]; if (!z) return null;
+    return { auroc: z.ensemble_auroc, ap: z.ensemble_ap, brier: null, ece: null };
+  }
+  return DATA.probe[t][m];
+}
+function renderTarget(){
+  const t = state.target;
+  const meta = DATA.cohort.targets[t];
+  const models = ["zeroshot","merlin","ctfm","fusion"];
+
+  // SVG grouped horizontal bars
+  const W = 760, H = 300, left = 190, right = 700, top = 28, rowH = 56;
+  const x0 = 230, x1 = 640, vmin = 0.5, vmax = 0.95;
+  const xx = v => x0 + (v - vmin) / (vmax - vmin) * (x1 - x0);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="AUROC by model for ${meta.label}">`;
+  s += `<text x="14" y="18" class="t-13 t-bold t-ink">${meta.label} · ${meta.positives} positives (${pct(meta.prevalence)})</text>`;
+  for (let tick = 0.5; tick <= 0.9501; tick += 0.05) {
+    s += `<line x1="${xx(tick)}" y1="${top}" x2="${xx(tick)}" y2="${top + models.length*rowH - 12}" class="l-line" stroke-width="1"/>`;
+    s += `<text x="${xx(tick)}" y="${top + models.length*rowH + 8}" text-anchor="middle" class="t-11 t-muted">${tick.toFixed(2)}</text>`;
+  }
+  s += `<line x1="${xx(0.5)}" y1="${top}" x2="${xx(0.5)}" y2="${top + models.length*rowH - 12}" class="l-zero" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+  models.forEach((m, i) => {
+    const y = top + i * rowH;
+    const v = modelValue(t, m);
+    const col = MODEL_COLORS[m];
+    s += `<text x="14" y="${y + 24}" class="t-12 t-mid t-ink">${MODEL_LABELS[m]}</text>`;
+    if (!v) {
+      s += `<text x="${x0 + 10}" y="${y + 24}" class="t-12 t-muted" font-style="italic">not defined for this composite endpoint</text>`;
+      return;
+    }
+    const bw = Math.max(2, xx(v.auroc.point) - x0);
+    s += `<rect x="${x0}" y="${y + 6}" width="${bw}" height="26" class="s-${col}" ${m===state.model?'stroke-width="2" stroke="var(--ink)"':''}><title>${MODEL_LABELS[m]}: AUROC ${fmt(v.auroc.point,3)} (95% CI ${fmt(v.auroc.lo,3)}–${fmt(v.auroc.hi,3)})</title></rect>`;
+    s += `<line x1="${xx(v.auroc.lo)}" y1="${y + 41}" x2="${xx(v.auroc.hi)}" y2="${y + 41}" class="l-${col}" stroke-width="2"/>`;
+    s += `<line x1="${xx(v.auroc.lo)}" y1="${y + 36}" x2="${xx(v.auroc.lo)}" y2="${y + 46}" class="l-${col}" stroke-width="2"/>`;
+    s += `<line x1="${xx(v.auroc.hi)}" y1="${y + 36}" x2="${xx(v.auroc.hi)}" y2="${y + 46}" class="l-${col}" stroke-width="2"/>`;
+    s += `<text x="${xx(v.auroc.hi) + 8}" y="${y + 24}" class="t-13 t-bold t-${col}">${fmt(v.auroc.point,3)}</text>`;
+  });
+  s += `<text x="${x0}" y="${H - 4}" class="t-11 t-muted">AUROC (bars start at chance 0.50; whiskers = 95% bootstrap CI)</text>`;
+  s += `</svg>`;
+  el("targetChart").innerHTML = s;
+
+  // detail card
+  const v = modelValue(t, state.model);
+  const d = DATA.deltas[t];
+  const probeNote = state.model === "zeroshot"
+    ? "Pooled patient AUROC, zero-shot ensemble of 10 prompt pairs (no labels)."
+    : "Patient-count-weighted outer-fold AUROC across 5 folds; frozen logistic probe.";
+  let rows = "";
+  if (v) {
+    rows += `<div class="metric-row"><span class="k">AUROC (95% CI)</span><span class="v">${ciStr(v.auroc)}</span></div>`;
+    rows += `<div class="metric-row"><span class="k">AP (95% CI)</span><span class="v">${ciStr(v.ap)}</span></div>`;
+    if (v.brier !== null) {
+      rows += `<div class="metric-row"><span class="k">Brier score (pooled)</span><span class="v">${fmt(v.brier,4)}</span></div>`;
+      rows += `<div class="metric-row"><span class="k">ECE, 10 bins (pooled)</span><span class="v">${fmt(v.ece,4)}</span></div>`;
+      rows += `<div class="metric-row"><span class="k">Pooled AUROC / AP</span><span class="v">${fmt(v.pooled_auroc,3)} / ${fmt(v.pooled_ap,3)}</span></div>`;
+    } else {
+      rows += `<div class="metric-row"><span class="k">Prompt mean ± SD</span><span class="v">${fmt(DATA.zeroshot[t].prompt_mean,3)} ± ${fmt(DATA.zeroshot[t].prompt_sd,3)}</span></div>`;
+      rows += `<div class="metric-row"><span class="k">Prompt range</span><span class="v">${fmt(DATA.zeroshot[t].prompt_min,3)}–${fmt(DATA.zeroshot[t].prompt_max,3)}</span></div>`;
+      rows += `<div class="metric-row"><span class="k">Margin sign changed across phrasings</span><span class="v">${pct(DATA.zeroshot[t].sign_change_fraction)}</span></div>`;
+    }
+  }
+  if (d) {
+    rows += `<div class="metric-row"><span class="k">ΔAUROC Merlin − CT-FM (95% CI)</span><span class="v">${fmt(d.merlin_minus_ctfm.delta,3)} (${fmt(d.merlin_minus_ctfm.lo,3)}–${fmt(d.merlin_minus_ctfm.hi,3)})</span></div>`;
+    rows += `<div class="metric-row"><span class="k">ΔAUROC Merlin − Fusion (95% CI)</span><span class="v">${fmt(d.merlin_minus_fusion.delta,3)} (${fmt(d.merlin_minus_fusion.lo,3)}–${fmt(d.merlin_minus_fusion.hi,3)})</span></div>`;
+  }
+  el("targetDetail").innerHTML = `
+    <h3>${meta.label}</h3>
+    <div class="sub">${MODEL_LABELS[state.model]} · ${meta.positives} positives / ${meta.n.toLocaleString()} patients (${pct(meta.prevalence)})</div>
+    ${rows}
+    <div class="footnote">${probeNote}</div>`;
+}
+
+/* ---------- Section 2: prompt sensitivity ---------- */
+function renderPromptChips(){
+  el("promptChips").innerHTML = ZERO_KEYS.map(k =>
+    `<button type="button" data-t="${k}" aria-pressed="${k===state.promptTarget}">${DATA.cohort.targets[k].label}</button>`).join("");
+  el("promptChips").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    state.promptTarget = b.dataset.t; renderPromptChips(); renderPrompt();
+  }));
+}
+function renderPrompt(){
+  const W = 860, left = 190, right = 760, top = 26, rowH = 48;
+  const x0 = 200, x1 = 700, vmin = 0.40, vmax = 0.78;
+  const xx = v => x0 + (v - vmin) / (vmax - vmin) * (x1 - x0);
+  const order = [...ZERO_KEYS].sort((a,b) => DATA.zeroshot[a].prompt_sd - DATA.zeroshot[b].prompt_sd);
+  let s = `<svg viewBox="0 0 ${W} ${top + order.length*rowH + 42}" role="img" aria-label="Prompt sensitivity by injury">`;
+  for (let tick = 0.4; tick <= 0.7801; tick += 0.1) {
+    s += `<line x1="${xx(tick)}" y1="${top}" x2="${xx(tick)}" y2="${top + order.length*rowH - 8}" class="l-line" stroke-width="1"/>`;
+    s += `<text x="${xx(tick)}" y="${top + order.length*rowH + 14}" text-anchor="middle" class="t-11 t-muted">${tick.toFixed(1)}</text>`;
+  }
+  s += `<line x1="${xx(0.5)}" y1="${top}" x2="${xx(0.5)}" y2="${top + order.length*rowH - 8}" class="l-zero" stroke-width="1.3" stroke-dasharray="4 4"/>`;
+  order.forEach((k, i) => {
+    const z = DATA.zeroshot[k];
+    const y = top + i * rowH + 22;
+    const hlp = k === "bowel";
+    const col = hlp ? "bad" : "merlin";
+    if (k === state.promptTarget) {
+      s += `<rect x="8" y="${y - 24}" width="${W - 16}" height="${rowH - 4}" class="s-panel2" stroke="var(--line)"/>`;
+    }
+    s += `<text x="16" y="${y - 3}" class="t-13 t-mid t-ink">${DATA.cohort.targets[k].label}</text>`;
+    s += `<text x="16" y="${y + 13}" class="t-11 t-muted">${DATA.cohort.targets[k].positives} positives</text>`;
+    s += `<line x1="${xx(z.prompt_min)}" y1="${y}" x2="${xx(z.prompt_max)}" y2="${y}" class="l-ink" stroke-width="1.6"/>`;
+    s += `<line x1="${xx(z.prompt_min)}" y1="${y - 7}" x2="${xx(z.prompt_min)}" y2="${y + 7}" class="l-ink" stroke-width="1.6"/>`;
+    s += `<line x1="${xx(z.prompt_max)}" y1="${y - 7}" x2="${xx(z.prompt_max)}" y2="${y + 7}" class="l-ink" stroke-width="1.6"/>`;
+    z.prompt_auroc.forEach((v, j) => {
+      const jy = [-11, 8, -5, 12, -12, 3, -8, 10, -3, 6][j];
+      s += `<circle cx="${xx(v)}" cy="${y + jy}" r="3.6" class="s-${col}"><title>Prompt ${j+1}: ${z.prompt_labels[j]} · AUROC ${fmt(v,4)} · AP ${fmt(z.prompt_ap[j],4)}</title></circle>`;
+    });
+    const mean = (z.prompt_mean);
+    s += `<line x1="${xx(mean - z.prompt_sd)}" y1="${y}" x2="${xx(mean + z.prompt_sd)}" y2="${y}" class="l-ink" stroke-width="2.6"/>`;
+    s += `<line x1="${xx(mean - z.prompt_sd)}" y1="${y - 7}" x2="${xx(mean - z.prompt_sd)}" y2="${y + 7}" class="l-ink" stroke-width="2.6"/>`;
+    s += `<line x1="${xx(mean + z.prompt_sd)}" y1="${y - 7}" x2="${xx(mean + z.prompt_sd)}" y2="${y + 7}" class="l-ink" stroke-width="2.6"/>`;
+    const ex = xx(z.ensemble_auroc.point);
+    s += `<polygon points="${ex},${y-8} ${ex+7},${y} ${ex},${y+8} ${ex-7},${y}" fill="var(--panel)" stroke="var(--merlin)" stroke-width="2"><title>10-pair ensemble AUROC ${fmt(z.ensemble_auroc.point,4)} (95% CI ${fmt(z.ensemble_auroc.lo,4)}–${fmt(z.ensemble_auroc.hi,4)})</title></polygon>`;
+    s += `<text x="770" y="${y - 2}" class="t-12 t-bold ${hlp ? 't-bad' : 't-ink'}">SD ${fmt(z.prompt_sd,3)}</text>`;
+    s += `<text x="770" y="${y + 14}" class="t-11 t-muted">range ${fmt(z.prompt_range,3)}</text>`;
+  });
+  s += `<text x="${x0}" y="${top + order.length*rowH + 34}" class="t-11 t-muted">Zero-shot AUROC per prompt pair (higher is better; dashed line = chance 0.50). Bar = mean ± SD; diamond = ensemble.</text>`;
+  s += `</svg>`;
+  el("promptChart").innerHTML = s;
+
+  const t = state.promptTarget;
+  const z = DATA.zeroshot[t];
+  const rows = z.prompt_auroc.map((v, j) => `<tr><td>${j+1}. ${z.prompt_labels[j]}</td><td class="num">${fmt(v,3)}</td><td>${fmt(z.prompt_ap[j],3)}</td></tr>`).join("");
+  el("promptTable").innerHTML = `<table><thead><tr><th>Prompt pair</th><th>AUROC</th><th>AP</th></tr></thead><tbody>${rows}</tbody></table>`;
+  el("promptDetail").innerHTML = `
+    <h3>${DATA.cohort.targets[t].label}</h3>
+    <div class="sub">${DATA.cohort.targets[t].positives} positives / ${DATA.cohort.targets[t].n.toLocaleString()} patients · 10 frozen prompt pairs</div>
+    <div class="metric-row"><span class="k">Ensemble AUROC (95% CI)</span><span class="v">${ciStr(z.ensemble_auroc)}</span></div>
+    <div class="metric-row"><span class="k">Ensemble AP (95% CI)</span><span class="v">${ciStr(z.ensemble_ap)}</span></div>
+    <div class="metric-row"><span class="k">Prompt-pair AUROC mean ± SD</span><span class="v">${fmt(z.prompt_mean,3)} ± ${fmt(z.prompt_sd,3)}</span></div>
+    <div class="metric-row"><span class="k">Prompt-pair range (min–max)</span><span class="v">${fmt(z.prompt_min,3)}–${fmt(z.prompt_max,3)}</span></div>
+    <div class="metric-row"><span class="k">Range width</span><span class="v">${fmt(z.prompt_range,3)}</span></div>
+    <div class="metric-row"><span class="k">Mean pairwise Spearman (90 pairs)</span><span class="v">${fmt(z.spearman_mean,3)}</span></div>
+    <div class="metric-row"><span class="k">Patients whose margin changes sign across phrasings</span><span class="v">${pct(z.sign_change_fraction)}</span></div>
+    <div class="footnote">Raw cosine margins are not probabilities and are not scored with Brier/ECE. A zero margin is a diagnostic reference, not an action threshold.</div>`;
+}
+
+/* ---------- Section 3: few-shot ---------- */
+function renderFsChips(){
+  el("fsChips").innerHTML = ZERO_KEYS.map(k =>
+    `<button type="button" data-t="${k}" aria-pressed="${k===state.fsTarget}">${DATA.cohort.targets[k].label}</button>`).join("");
+  el("fsChips").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    state.fsTarget = b.dataset.t; renderFsChips(); renderFs();
+  }));
+}
+function renderFs(){
+  const t = state.fsTarget;
+  const meta = DATA.fewshot.targets[t];
+  const W = 860, H = 360, left = 62, right = 790, top = 28, bottom = 294;
+  const vmin = 0.45, vmax = 0.87;
+  const yy = v => bottom - (v - vmin) / (vmax - vmin) * (bottom - top);
+  const xs = { "20": 90, "50": 195, "100": 300, "200": 405, "full": 610 };
+  const xOrder = ["20","50","100","200","full"];
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Few-shot AUROC curve for ${DATA.cohort.targets[t].label}">`;
+  for (let tick = 0.45; tick <= 0.8701; tick += 0.05) {
+    s += `<line x1="${left}" y1="${yy(tick)}" x2="${right}" y2="${yy(tick)}" class="l-line" stroke-width="1"/>`;
+    s += `<text x="${left - 8}" y="${yy(tick) + 4}" text-anchor="end" class="t-11 t-muted">${tick.toFixed(2)}</text>`;
+  }
+  xOrder.forEach(k => {
+    s += `<text x="${xs[k]}" y="${bottom + 20}" text-anchor="middle" class="t-11 t-muted">${k === "full" ? "full (2,518)" : "N=" + k}</text>`;
+  });
+  s += `<text x="${left}" y="${H - 14}" class="t-11 t-muted">Number of labeled training patients (log-spaced positions, shared across models and targets)</text>`;
+  s += `<text x="14" y="${top - 12}" class="t-11 t-muted">AUROC</text>`;
+  const zs = meta.zs_fold_auroc;
+  s += `<line x1="${left}" y1="${yy(zs)}" x2="${right}" y2="${yy(zs)}" class="l-zero" stroke-width="1.6" stroke-dasharray="5 4"/>`;
+  s += `<text x="${right}" y="${yy(zs) - 6}" text-anchor="end" class="t-11 t-muted">Zero-shot ${fmt(zs,3)}</text>`;
+  const mcol = { ctfm: "ctfm", merlin: "merlin", fusion: "fusion" };
+  ["ctfm","merlin","fusion"].forEach(m => {
+    const ns = meta.methods[m].ns;
+    let d = "";
+    xOrder.forEach((k, i) => {
+      const r = ns[k];
+      d += `${i === 0 ? "M" : "L"} ${xs[k]} ${yy(r.auroc)} `;
+    });
+    s += `<path d="${d}" fill="none" class="l-${mcol[m]}" stroke-width="2.2"/>`;
+    xOrder.forEach(k => {
+      const r = ns[k];
+      s += `<line x1="${xs[k]}" y1="${yy(r.auroc - r.auroc_sd)}" x2="${xs[k]}" y2="${yy(r.auroc + r.auroc_sd)}" class="l-${mcol[m]}" stroke-width="1.2" opacity="0.8"/>`;
+      s += `<line x1="${xs[k]-4}" y1="${yy(r.auroc - r.auroc_sd)}" x2="${xs[k]+4}" y2="${yy(r.auroc - r.auroc_sd)}" class="l-${mcol[m]}" stroke-width="1.2" opacity="0.8"/>`;
+      s += `<line x1="${xs[k]-4}" y1="${yy(r.auroc + r.auroc_sd)}" x2="${xs[k]+4}" y2="${yy(r.auroc + r.auroc_sd)}" class="l-${mcol[m]}" stroke-width="1.2" opacity="0.8"/>`;
+      s += `<circle cx="${xs[k]}" cy="${yy(r.auroc)}" r="4" fill="var(--panel)" stroke="var(--${mcol[m]})" stroke-width="2"><title>${MODEL_LABELS[m]} · N=${k === "full" ? "full (" + r.effective_n_mean + ")" : k}: AUROC ${fmt(r.auroc,4)} ± ${fmt(r.auroc_sd,4)} SD · AP ${fmt(r.ap,4)} ± ${fmt(r.ap_sd,4)}</title></circle>`;
+    });
+    const last = ns.full;
+    const dy = m === "merlin" ? -12 : (m === "fusion" ? 6 : 20);
+    s += `<text x="${xs.full + 12}" y="${yy(last.auroc) + dy}" class="t-12 t-bold t-${mcol[m]}">${fmt(last.auroc,3)}</text>`;
+  });
+  s += `</svg>`;
+  el("fsChart").innerHTML = s;
+
+  // table all methods for N values
+  const head = `<tr><th>N (labeled patients)</th>` + ["merlin","ctfm","fusion"].map(m => `<th>${MODEL_LABELS[m].split(" ")[0]} AUROC ± SD</th>`).join("") + `</tr>`;
+  const rows = xOrder.map(k => {
+    const cells = ["merlin","ctfm","fusion"].map(m => {
+      const r = meta.methods[m].ns[k];
+      return `<td>${fmt(r.auroc,3)} ± ${fmt(r.auroc_sd,3)}</td>`;
+    }).join("");
+    return `<tr><td>${k === "full" ? "full (~2,518)" : k}</td>${cells}</tr>`;
+  }).join("");
+  el("fsTable").innerHTML = `<table><thead>${head}</thead><tbody>${rows}</tbody></table>`;
+
+  let detail = `<h3>${DATA.cohort.targets[t].label}</h3><div class="sub">Zero-shot fold AUROC reference: ${fmt(zs,3)} · zero-shot fold AP ${fmt(meta.zs_fold_ap,3)}</div>`;
+  ["merlin","ctfm","fusion"].forEach(m => {
+    const mm = meta.methods[m];
+    let first = null;
+    for (const k of xOrder) if (mm.ns[k].auroc > zs) { first = k; break; }
+    const beat = first ? (first === "full" ? "full (~2,518)" : "N=" + first) : "not by full";
+    const catchup = String(mm.catchup_ap) === "full" ? "full (~2,518)" : "N=" + mm.catchup_ap;
+    const auc95 = String(mm.auc95_peak) === "full" ? "full (~2,518)" : "N=" + mm.auc95_peak;
+    detail += `<div class="metric-row"><span class="k">${MODEL_LABELS[m]}</span><span class="v"></span></div>
+      <div class="metric-row"><span class="k">· beats zero-shot AUROC at</span><span class="v">${beat}</span></div>
+      <div class="metric-row"><span class="k">· ≥95% of full AUROC at</span><span class="v">${auc95}</span></div>
+      <div class="metric-row"><span class="k">· within 0.02 AP of full at</span><span class="v">${catchup}</span></div>
+      <div class="metric-row"><span class="k">· full-data AUROC / AP</span><span class="v">${fmt(mm.ns.full.auroc,3)} / ${fmt(mm.ns.full.ap,3)}</span></div>`;
+  });
+  detail += `<div class="footnote">One-class training draws receive constant (positives+1)/(N+2); at N = 20 they occur in ${pct(DATA.fewshot.targets.bowel.methods.merlin.ns["20"].one_class_draw_fraction)} of bowel draws and ${pct(DATA.fewshot.targets.extravasation.methods.merlin.ns["20"].one_class_draw_fraction)} of extravasation draws (Merlin).</div>`;
+  el("fsDetail").innerHTML = detail;
+}
+
+/* ---------- Section 4: queue simulation ---------- */
+const Q_SCENARIOS = [
+  ["base", "Base · 6/hr · 8-min read"],
+  ["example_4_per_hour_12min_read", "Stress · 4/hr · 12-min read"],
+  ["rate_7.0_per_hour", "Stress · 7/hr · 8-min read"],
+  ["rate_4.5_per_hour", "Stress · 4.5/hr · 8-min read"],
+  ["latency_0_min", "Latency · 0 min"],
+  ["latency_5_min", "Latency · 5 min"],
+];
+const Q_ENDPOINTS = ["extravasation_positive","high_grade_solid_organ_positive","extravasation_negative","other_injured","all"];
+const Q_POLICIES = ["probe_extravasation_merlin","probe_extravasation_ctfm","probe_extravasation_fusion","probe_high_grade_solid_organ_fusion","zeroshot_extravasation"];
+
+function qBlock(){
+  return state.scenario === "base" ? DATA.queue.base : DATA.queue.stress[state.scenario];
+}
+function renderQueueControls(){
+  el("qScenarioBtns").innerHTML = Q_SCENARIOS.map(([k, lab]) =>
+    `<button type="button" data-k="${k}" aria-pressed="${k===state.scenario}">${lab}</button>`).join("");
+  el("qScenarioBtns").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    state.scenario = b.dataset.k; renderQueueControls(); renderQueue();
+  }));
+  el("qEndpointBtns").innerHTML = Q_ENDPOINTS.map(k =>
+    `<button type="button" data-k="${k}" aria-pressed="${k===state.endpoint}">${ENDPOINT_LABELS[k]}</button>`).join("");
+  el("qEndpointBtns").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    state.endpoint = b.dataset.k; renderQueueControls(); renderQueue();
+  }));
+  const block = qBlock();
+  const avail = Q_POLICIES.filter(p => block.agg[p]);
+  if (!avail.includes(state.policy)) state.policy = avail[0];
+  el("qPolicyBtns").innerHTML = avail.map(k =>
+    `<button type="button" data-k="${k}" aria-pressed="${k===state.policy}">${POLICY_LABELS[k]}</button>`).join("");
+  el("qPolicyBtns").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    state.policy = b.dataset.k; renderQueueControls(); renderQueue();
+  }));
+}
+function renderQueue(){
+  const block = qBlock();
+  const ep = state.endpoint, pol = state.policy;
+  const f = block.agg.fifo[ep], p = block.agg[pol][ep];
+  const del = block.deltas[pol][ep];
+  const isBase = state.scenario === "base";
+  const boot = isBase ? DATA.queue.bootstrap.summary[pol][ep] : null;
+  const bootFifo = isBase ? DATA.queue.bootstrap.summary.fifo[ep] : null;
+
+  const W = 760, H = 384, left = 62, right = 720, top = 30, bottom = 260;
+  const metrics = ["median","p90"];
+  const rawMax = Math.max(f.p90.mean + 1.96*f.p90.mc_se, p.p90.mean + 1.96*p.p90.mc_se, f.p90.mean, p.p90.mean);
+  const maxVal = Math.max(10, Math.ceil(rawMax * 1.15 / 25) * 25);
+  const step = maxVal / 5;
+  const yy = v => bottom - (v / maxVal) * (bottom - top);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Simulated wait times: FIFO versus ${POLICY_LABELS[pol]}">`;
+  for (let i = 0; i <= 5; i++) {
+    const v = step * i;
+    s += `<line x1="${left}" y1="${yy(v)}" x2="${right}" y2="${yy(v)}" class="l-line" stroke-width="1"/>`;
+    s += `<text x="${left - 8}" y="${yy(v) + 4}" text-anchor="end" class="t-11 t-muted">${fmt(v,0)}</text>`;
+  }
+  s += `<text x="14" y="18" class="t-11 t-muted">Wait (min)</text>`;
+  const groupX = [210, 520];
+  metrics.forEach((mt, gi) => {
+    const gx = groupX[gi];
+    const fv = f[mt].mean, pv = p[mt].mean;
+    const fse = f[mt].mc_se, pse = p[mt].mc_se;
+    let fLo, fHi, pLo, pHi;
+    if (isBase && boot && bootFifo && bootFifo[mt]) {
+      fLo = bootFifo[mt].ci_low; fHi = bootFifo[mt].ci_high;
+      pLo = boot[mt].ci_low; pHi = boot[mt].ci_high;
+    } else {
+      fLo = fv - 1.96 * fse; fHi = fv + 1.96 * fse;
+      pLo = pv - 1.96 * pse; pHi = pv + 1.96 * pse;
+    }
+    const bw = 64;
+    s += `<rect x="${gx - bw - 6}" y="${yy(fv)}" width="${bw}" height="${bottom - yy(fv)}" class="s-zero"><title>FIFO · ${mt}: ${fmt(fv,2)} min (interval ${fmt(fLo,2)}–${fmt(fHi,2)})</title></rect>`;
+    s += `<rect x="${gx + 6}" y="${yy(pv)}" width="${bw}" height="${bottom - yy(pv)}" class="s-merlin"><title>${POLICY_LABELS[pol]} · ${mt}: ${fmt(pv,2)} min (interval ${fmt(pLo,2)}–${fmt(pHi,2)})</title></rect>`;
+    // whiskers (clamp negative lower at 0)
+    const drawWhisker = (x, lo, hi, cls) => {
+      const lo2 = Math.max(0, lo), hi2 = Math.max(lo2, hi);
+      return `<line x1="${x}" y1="${yy(lo2)}" x2="${x}" y2="${yy(hi2)}" class="l-${cls}" stroke-width="1.4"/>` +
+             `<line x1="${x-6}" y1="${yy(lo2)}" x2="${x+6}" y2="${yy(lo2)}" class="l-${cls}" stroke-width="1.4"/>` +
+             `<line x1="${x-6}" y1="${yy(hi2)}" x2="${x+6}" y2="${yy(hi2)}" class="l-${cls}" stroke-width="1.4"/>`;
+    };
+    s += drawWhisker(gx - bw/2 - 6, fLo, fHi, "zero");
+    s += drawWhisker(gx + bw/2 + 6, pLo, pHi, "merlin");
+    s += `<text x="${gx - bw/2 - 6}" y="${yy(fv) - 8}" text-anchor="middle" class="t-12 t-mid t-ink">${fmt(fv,1)}</text>`;
+    s += `<text x="${gx + bw/2 + 6}" y="${yy(pv) - 8}" text-anchor="middle" class="t-12 t-bold t-merlin">${fmt(pv,1)}</text>`;
+    const dv = del[mt].mean_delta;
+    const dcol = dv < 0 ? "t-good" : "t-bad";
+    s += `<text x="${gx}" y="${bottom + 24}" text-anchor="middle" class="t-12 t-mid t-ink">${mt === "median" ? "Median wait" : "90th-percentile wait"}</text>`;
+    s += `<text x="${gx}" y="${bottom + 42}" text-anchor="middle" class="t-12 t-bold ${dcol}">Δ ${dv < 0 ? "−" : "+"}${fmt(Math.abs(dv),1)} min vs FIFO</text>`;
+  });
+  // legend
+  s += `<rect x="${left}" y="${H - 26}" width="14" height="14" class="s-zero"/><text x="${left + 20}" y="${H - 15}" class="t-11 t-muted">FIFO queue</text>`;
+  s += `<rect x="${left + 140}" y="${H - 26}" width="14" height="14" class="s-merlin"/><text x="${left + 160}" y="${H - 15}" class="t-11 t-muted">${POLICY_LABELS[pol]}</text>`;
+  s += `</svg>`;
+  el("qChart").innerHTML = s;
+
+  const sc = block.scenario;
+  const nStreams = block.n_streams_per_fold * block.n_folds;
+  const intervalNote = isBase
+    ? `95% patient-bootstrap CI from ${DATA.queue.bootstrap.n_reps} replicates (${DATA.queue.bootstrap.panel_streams_per_fold} panel streams/fold, seed ${DATA.queue.bootstrap.seed})`
+    : `95% interval = ±1.96 × between-stream Monte Carlo SE (${nStreams.toLocaleString()} streams), not bootstrap`;
+  let rows = "";
+  rows += `<div class="metric-row"><span class="k">FIFO median / p90</span><span class="v">${fmt(f.median.mean,2)} / ${fmt(f.p90.mean,2)} min</span></div>`;
+  rows += `<div class="metric-row"><span class="k">${POLICY_LABELS[pol]} median / p90</span><span class="v">${fmt(p.median.mean,2)} / ${fmt(p.p90.mean,2)} min</span></div>`;
+  rows += `<div class="metric-row"><span class="k">Δ median vs FIFO</span><span class="v">${fmt(del.median.mean_delta,2)} min (MC SE ${fmt(del.median.mc_se,2)})</span></div>`;
+  rows += `<div class="metric-row"><span class="k">Δ p90 vs FIFO</span><span class="v">${fmt(del.p90.mean_delta,2)} min (MC SE ${fmt(del.p90.mc_se,2)})</span></div>`;
+  rows += `<div class="metric-row"><span class="k">Δ mean vs FIFO</span><span class="v">${fmt(del.mean.mean_delta,2)} min</span></div>`;
+  rows += `<div class="metric-row"><span class="k">Δ fraction waiting &gt;30 min</span><span class="v">${fmt(del.prop_gt30.mean_delta*100,2)} pp</span></div>`;
+  if (isBase && boot && bootFifo) {
+    rows += `<div class="metric-row"><span class="k">Median bootstrap CI · FIFO</span><span class="v">${fmt(bootFifo.median.ci_low,2)}–${fmt(bootFifo.median.ci_high,2)} min</span></div>`;
+    rows += `<div class="metric-row"><span class="k">Median bootstrap CI · policy</span><span class="v">${fmt(boot.median.ci_low,2)}–${fmt(boot.median.ci_high,2)} min</span></div>`;
+    rows += `<div class="metric-row"><span class="k">p90 bootstrap CI · FIFO</span><span class="v">${fmt(bootFifo.p90.ci_low,2)}–${fmt(bootFifo.p90.ci_high,2)} min</span></div>`;
+    rows += `<div class="metric-row"><span class="k">p90 bootstrap CI · policy</span><span class="v">${fmt(boot.p90.ci_low,2)}–${fmt(boot.p90.ci_high,2)} min</span></div>`;
+    if (bootFifo.median.ci_low === bootFifo.median.ci_high || bootFifo.p90.ci_low === bootFifo.p90.ci_high) {
+      rows += `<div class="footnote">Stored FIFO all-patient bootstrap bounds collapse to a single value for this group; shown as recorded.</div>`;
+    }
+  }
+  rows += `<div class="footnote">${intervalNote}. Scenario: ${block.scenario.arrivals_per_hour} arrivals/hour, ${block.scenario.read_minutes}-min read, score latency ${block.scenario.score_latency_minutes} min; ${block.n_streams_per_fold} streams/fold × ${block.n_folds} folds, ${block.n_arrivals_per_stream.toLocaleString()} arrivals/stream, first ${block.warmup_discarded} discarded. Simulation only — not clinical ER wait times.</div>`;
+
+  el("qDetail").innerHTML = `
+    <h3>${ENDPOINT_LABELS[ep]}</h3>
+    <div class="sub">${Q_SCENARIOS.find(x => x[0] === state.scenario)[1]} · ${POLICY_LABELS[pol]}</div>
+    ${rows}`;
+}
+
+/* ---------- Section 5: 3-way 500-patient showdown ---------- */
+function renderThreeWay(){
+  const tw = DATA.threeway;
+  const m = DATA.meta.threeway;
+  el("twPillar0Note").innerHTML =
+    `<b>Pillar0 available on the matched 500-patient cohort (transformers==${m.pillar0_transformers}).</b> ` +
+    `Under transformers 5.27.1 the preflight failed with <code>CLIPMultimodalAtlas has no attribute all_tied_weights_keys</code>. ` +
+    `Pinning <code>transformers==${m.pillar0_transformers}</code> resolved the load: <code>YalaLab/Pillar0-AbdomenCT</code> loaded on GPU with ` +
+    `${m.pillar0_missing_keys} missing keys, ${m.pillar0_unexpected_keys} unexpected keys, ${(m.pillar0_params / 1e6).toFixed(1)}M parameters and ${m.pillar0_dim}-D embeddings. ` +
+    `Cohort: ${m.n_patients} patients / ${m.n_series} series (100 per fold); ${m.bootstrap_reps.toLocaleString()} patient-bootstrap replicates (seed ${m.bootstrap_seed}).`;
+  el("twSourceTime").textContent = m.generated_at_utc;
+
+  const hg = tw.probe.high_grade_solid_organ, ex = tw.probe.extravasation, bo = tw.probe.bowel;
+  const li = tw.probe.liver, sp = tw.probe.spleen;
+  const cards = [
+    [fmt(hg.pillar0.auroc.point, 3), `Pillar0 · high-grade solid-organ (Merlin ${fmt(hg.merlin.auroc.point, 3)})`, "var(--pillar0)"],
+    [fmt(ex.pillar0.auroc.point, 3), `Pillar0 · active extravasation (Merlin ${fmt(ex.merlin.auroc.point, 3)})`, "var(--pillar0)"],
+    [fmt(bo.merlin.auroc.point, 3), `Merlin · bowel (Pillar0 ${fmt(bo.pillar0.auroc.point, 3)})`, "var(--merlin)"],
+    [`${fmt(li.fusion.auroc.point, 3)} / ${fmt(sp.fusion.auroc.point, 3)}`, "3-way fusion · liver / spleen", "var(--fusion)"],
+  ];
+  el("twKpis").innerHTML = cards.map(([n, l, c]) =>
+    `<div class="kpi"><div class="num" style="color:${c}">${n}</div><div class="lab">${l}</div></div>`).join("");
+
+  const methods = ["ctfm", "merlin", "pillar0", "fusion"];
+  const W = 1040, top = 30, rowH = 84, bottomPad = 42;
+  const H = top + TARGET_KEYS.length * rowH + bottomPad;
+  const x0 = 320, x1 = 925, vmin = 0.14, vmax = 0.96;
+  const xx = v => x0 + (v - vmin) / (vmax - vmin) * (x1 - x0);
+  const ymax = top + TARGET_KEYS.length * rowH;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="3-way AUROC with 95% bootstrap CIs across seven trauma targets">`;
+  for (let tick = 0.2; tick <= 0.9001; tick += 0.1) {
+    s += `<line x1="${xx(tick)}" y1="${top}" x2="${xx(tick)}" y2="${ymax - 10}" class="l-line" stroke-width="1"/>`;
+    s += `<text x="${xx(tick)}" y="${ymax + 14}" text-anchor="middle" class="t-11 t-muted">${tick.toFixed(1)}</text>`;
+  }
+  s += `<line x1="${xx(0.5)}" y1="${top}" x2="${xx(0.5)}" y2="${ymax - 10}" class="l-zero" stroke-width="1.4" stroke-dasharray="4 4"/>`;
+  TARGET_KEYS.forEach((t, i) => {
+    const c = tw.cohort.targets[t];
+    const y0 = top + i * rowH;
+    const vals = methods.map(mt => tw.probe[t][mt].auroc.point);
+    const best = methods[vals.indexOf(Math.max(...vals))];
+    s += `<text x="14" y="${y0 + 36}" class="t-13 t-mid t-ink">${c.label}</text>`;
+    s += `<text x="14" y="${y0 + 53}" class="t-11 t-muted">${c.positives} pos · ${pct(c.prevalence)}</text>`;
+    methods.forEach((mt, j) => {
+      const v = tw.probe[t][mt].auroc;
+      const apv = tw.probe[t][mt].ap;
+      const y = y0 + 14 + j * 18;
+      s += `<text x="305" y="${y + 4}" text-anchor="end" class="t-11 t-muted">${TW_METHOD_LABELS[mt]}</text>`;
+      s += `<line x1="${xx(v.lo)}" y1="${y}" x2="${xx(v.hi)}" y2="${y}" class="l-${mt}" stroke-width="2"/>`;
+      s += `<line x1="${xx(v.lo)}" y1="${y - 4}" x2="${xx(v.lo)}" y2="${y + 4}" class="l-${mt}" stroke-width="2"/>`;
+      s += `<line x1="${xx(v.hi)}" y1="${y - 4}" x2="${xx(v.hi)}" y2="${y + 4}" class="l-${mt}" stroke-width="2"/>`;
+      s += `<circle cx="${xx(v.point)}" cy="${y}" r="4.4" class="s-${mt}" stroke="var(--panel)" stroke-width="1"><title>${TW_METHOD_LABELS[mt]} · ${c.label}: AUROC ${fmt(v.point, 4)} (95% CI ${fmt(v.lo, 4)}–${fmt(v.hi, 4)}) · AP ${fmt(apv.point, 4)} (${fmt(apv.lo, 4)}–${fmt(apv.hi, 4)})</title></circle>`;
+      s += `<text x="${xx(v.hi) + 7}" y="${y + 4}" class="${mt === best ? "t-11 t-bold t-" + mt : "t-11 t-muted"}">${fmt(v.point, 3)}</text>`;
+    });
+  });
+  s += `<text x="${x0}" y="${H - 4}" class="t-11 t-muted">AUROC (higher is better; dashed line = chance 0.50; whiskers = 95% patient-bootstrap CI; bold value = point-best model per target)</text>`;
+  s += `</svg>`;
+  el("twChart").innerHTML = s;
+
+  const methodCols = ["merlin", "ctfm", "pillar0", "fusion"];
+  const headA = `<tr><th>Trauma target</th><th>Positives / n</th>` +
+    methodCols.map(mt => `<th>${TW_METHOD_LABELS[mt]} AUROC (95% CI)</th>`).join("") + `</tr>`;
+  const bodyA = TARGET_KEYS.map(t => {
+    const c = tw.cohort.targets[t];
+    const best = methodCols.reduce((a, b) => tw.probe[t][b].auroc.point > tw.probe[t][a].auroc.point ? b : a);
+    const cells = methodCols.map(mt => {
+      const v = tw.probe[t][mt].auroc;
+      return `<td class="${mt === best ? "num" : ""}"${mt === best ? ` style="color:var(--${mt})"` : ""}>${ciStr(v)}</td>`;
+    }).join("");
+    return `<tr><td>${c.label}</td><td>${c.positives} / ${c.n}</td>${cells}</tr>`;
+  }).join("");
+  el("twAurocTable").innerHTML = `<table><thead>${headA}</thead><tbody>${bodyA}</tbody></table>`;
+
+  const headP = `<tr><th>Trauma target</th><th>Positives / n</th>` +
+    methodCols.map(mt => `<th>${TW_METHOD_LABELS[mt]} AP (95% CI)</th>`).join("") + `</tr>`;
+  const bodyP = TARGET_KEYS.map(t => {
+    const c = tw.cohort.targets[t];
+    const best = methodCols.reduce((a, b) => tw.probe[t][b].ap.point > tw.probe[t][a].ap.point ? b : a);
+    const cells = methodCols.map(mt => {
+      const v = tw.probe[t][mt].ap;
+      return `<td class="${mt === best ? "num" : ""}"${mt === best ? ` style="color:var(--${mt})"` : ""}>${ciStr(v)}</td>`;
+    }).join("");
+    return `<tr><td>${c.label}</td><td>${c.positives} / ${c.n}</td>${cells}</tr>`;
+  }).join("");
+  el("twApTable").innerHTML = `<table><thead>${headP}</thead><tbody>${bodyP}</tbody></table>`;
+
+  const comps = Object.keys(TW_DELTA_LABELS);
+  const headD = `<tr><th>Trauma target</th>` +
+    comps.map(k => `<th>${TW_DELTA_LABELS[k]}</th>`).join("") + `</tr>`;
+  const bodyD = TARGET_KEYS.map(t => {
+    const cells = comps.map(k => {
+      const o = tw.deltas[t][k];
+      return `<td>${fmt(o.delta, 3)} (${fmt(o.lo, 3)} to ${fmt(o.hi, 3)}) · P(Δ&gt;0) ${fmt(o.prob_gt_0, 3)}</td>`;
+    }).join("");
+    return `<tr><td>${tw.cohort.targets[t].label}</td>${cells}</tr>`;
+  }).join("");
+  el("twDeltaTable").innerHTML = `<table><thead>${headD}</thead><tbody>${bodyD}</tbody></table>`;
+
+  const headZ = `<tr><th>Trauma target</th><th>Positives / n</th><th>Ensemble AUROC (95% CI)</th><th>Ensemble AP (95% CI)</th><th>Prompt AUROC mean ± SD</th><th>Prompt min–max (range)</th><th>Margin sign change</th><th>Mean pairwise Spearman</th></tr>`;
+  const bodyZ = ZERO_KEYS.map(t => {
+    const c = tw.cohort.targets[t];
+    const z = tw.zeroshot[t];
+    return `<tr><td>${c.label}</td><td>${c.positives} / ${c.n}</td>` +
+      `<td class="num">${ciStr(z.ensemble_auroc)}</td><td>${ciStr(z.ensemble_ap)}</td>` +
+      `<td>${fmt(z.prompt_mean, 3)} ± ${fmt(z.prompt_sd, 3)}</td>` +
+      `<td>${fmt(z.prompt_min, 3)}–${fmt(z.prompt_max, 3)} (${fmt(z.prompt_range, 3)})</td>` +
+      `<td>${pct(z.sign_change_fraction)}</td><td>${fmt(z.spearman_mean, 3)}</td></tr>`;
+  }).join("");
+  el("twZeroTable").innerHTML = `<table><thead>${headZ}</thead><tbody>${bodyZ}</tbody></table>`;
+
+  const headC = `<tr><th>Trauma target</th>` +
+    methodCols.map(mt => `<th>${TW_METHOD_LABELS[mt]} Brier / ECE</th>`).join("") + `</tr>`;
+  const bodyC = TARGET_KEYS.map(t => {
+    const cells = methodCols.map(mt =>
+      `<td>${fmt(tw.probe[t][mt].brier, 4)} / ${fmt(tw.probe[t][mt].ece, 4)}</td>`).join("");
+    return `<tr><td>${tw.cohort.targets[t].label}</td>${cells}</tr>`;
+  }).join("");
+  el("twCalTable").innerHTML = `<table><thead>${headC}</thead><tbody>${bodyC}</tbody></table>` +
+    `<div class="footnote">Brier and ECE are pooled out-of-fold probabilities on 10 equal-width bins (not bootstrap-intervaled).</div>`;
+
+  const fsKeys = Object.keys(tw.fewshot);
+  const headF = `<tr><th>Trauma target</th>` +
+    methodCols.map(mt => `<th>${TW_METHOD_LABELS[mt]} full AUROC ± SD</th>`).join("") + `</tr>`;
+  const bodyF = fsKeys.map(t => {
+    const cells = methodCols.map(mt => {
+      const r = tw.fewshot[t][mt];
+      return `<td>${fmt(r.auroc, 3)} ± ${fmt(r.auroc_sd, 3)}</td>`;
+    }).join("");
+    return `<tr><td>${tw.cohort.targets[t].label}</td>${cells}</tr>`;
+  }).join("");
+  el("twFsTable").innerHTML = `<table><thead>${headF}</thead><tbody>${bodyF}</tbody></table>` +
+    `<div class="footnote">Few-shot full prefix (all available training patients, ~400 per fold) with fixed C = 1 and 15 seeded draws per fold; values are mean ± SD across draws, not the inner-CV-tuned probes above.</div>`;
+}
+
+/* ---------- Section 6: tables ---------- */
+function renderTables(){
+  const pt = `<table><thead><tr>
+    <th>Trauma target</th><th>Positives / n</th>
+    <th>Merlin AUROC (95% CI)</th><th>CT-FM AUROC (95% CI)</th><th>Fusion AUROC (95% CI)</th>
+    <th>Merlin AP (95% CI)</th><th>CT-FM AP (95% CI)</th><th>Fusion AP (95% CI)</th>
+    <th>ΔAUROC Merlin − CT-FM (95% CI)</th>
+  </tr></thead><tbody>` + TARGET_KEYS.map(t => {
+    const c = DATA.cohort.targets[t];
+    const p = DATA.probe[t];
+    const d = DATA.deltas[t].merlin_minus_ctfm;
+    return `<tr data-t="${t}">
+      <td>${c.label}</td>
+      <td>${c.positives} / ${c.n.toLocaleString()}</td>
+      <td class="num">${ciStr(p.merlin.auroc)}</td>
+      <td>${ciStr(p.ctfm.auroc)}</td>
+      <td>${ciStr(p.fusion.auroc)}</td>
+      <td>${ciStr(p.merlin.ap)}</td>
+      <td>${ciStr(p.ctfm.ap)}</td>
+      <td>${ciStr(p.fusion.ap)}</td>
+      <td>${fmt(d.delta,3)} (${fmt(d.lo,3)}–${fmt(d.hi,3)})</td>
+    </tr>`;
+  }).join("") + `</tbody></table>`;
+  el("probeTable").innerHTML = pt;
+
+  const zt = `<table><thead><tr>
+    <th>Trauma target</th><th>Positives / n</th>
+    <th>Zero-shot ensemble AUROC (95% CI)</th><th>Zero-shot ensemble AP (95% CI)</th>
+    <th>Prompt AUROC mean ± SD</th><th>Prompt min–max</th><th>Range</th>
+    <th>Mean pairwise Spearman</th><th>Patients with margin sign change</th>
+  </tr></thead><tbody>` + ZERO_KEYS.map(t => {
+    const c = DATA.cohort.targets[t];
+    const z = DATA.zeroshot[t];
+    return `<tr>
+      <td>${c.label}</td><td>${c.positives} / ${c.n.toLocaleString()}</td>
+      <td class="num">${ciStr(z.ensemble_auroc)}</td>
+      <td>${ciStr(z.ensemble_ap)}</td>
+      <td>${fmt(z.prompt_mean,3)} ± ${fmt(z.prompt_sd,3)}</td>
+      <td>${fmt(z.prompt_min,3)}–${fmt(z.prompt_max,3)}</td>
+      <td>${fmt(z.prompt_range,3)}</td>
+      <td>${fmt(z.spearman_mean,3)}</td>
+      <td>${pct(z.sign_change_fraction)}</td>
+    </tr>`;
+  }).join("") + `</tbody></table>`;
+  el("zeroTable").innerHTML = zt;
+
+  const dt = `<table><thead><tr>
+    <th>Trauma target</th><th>Merlin − CT-FM</th><th>Merlin − Fusion</th><th>CT-FM − Fusion</th>
+  </tr></thead><tbody>` + TARGET_KEYS.map(t => {
+    const d = DATA.deltas[t];
+    const cell = o => `${fmt(o.delta,3)} (${fmt(o.lo,3)}–${fmt(o.hi,3)}) · P(Δ&gt;0) ${fmt(o.prob_gt_0,3)}`;
+    return `<tr><td>${DATA.cohort.targets[t].label}</td><td>${cell(d.merlin_minus_ctfm)}</td><td>${cell(d.merlin_minus_fusion)}</td><td>${cell(d.ctfm_minus_fusion)}</td></tr>`;
+  }).join("") + `</tbody></table>`;
+  el("deltaTable").innerHTML = dt;
+
+  const twm = DATA.meta.threeway;
+  const caveats = [
+    `<b>Pillar0 is benchmarked on the matched 500-patient subset, not the full 3,147 patients.</b> Under transformers ${DATA.meta.pillar0_deps.transformers} the Pillar0 preflight failed (${DATA.meta.pillar0_reason.replace(/</g,"&lt;").replace(/>/g,"&gt;")}). Pinning <code>transformers==${twm.pillar0_transformers}</code> resolved the load: <code>YalaLab/Pillar0-AbdomenCT</code> loaded with ${twm.pillar0_missing_keys} missing keys, ${twm.pillar0_unexpected_keys} unexpected keys, ${(twm.pillar0_params/1e6).toFixed(1)}M parameters and ${twm.pillar0_dim}-D features. The three-way showdown uses a deterministic stratified subset of 500 patients / ${twm.n_series} series (100 patients per fold) with ${twm.bootstrap_reps.toLocaleString()}-replicate bootstrap CIs; its 3,712-D fusion combines Merlin + CT-FM + Pillar0. Full-cohort results remain Merlin + CT-FM + 2,560-D fusion, so absolute AUROCs should not be compared across the two cohorts.`,
+    `<b>Data mirror.</b> 3,147 patients / 4,711 series / ${DATA.meta.gib.toFixed(2)} GiB of 2 × 2 × 3 mm float32 NIfTI volumes from the public RSNA 2023 training mirror. Upsampling cannot restore lost detail; this is internal validation on one training cohort, not an external-site test.`,
+    `<b>Queue simulation is synthetic.</b> Base simulation used ${DATA.queue.base.n_streams_per_fold} streams/fold × ${DATA.queue.base.n_folds} folds (protocol specified 1,000 streams/fold), 2,000 arrivals/stream, 200 warm-up discarded. Base queue bootstrap used ${DATA.queue.bootstrap.n_reps} replicates × ${DATA.queue.bootstrap.panel_streams_per_fold} panel streams/fold (protocol specified 2,000 replicates). No observed ER wait times, reader behavior, patient outcomes or clinical benefit are estimated.`,
+    `<b>Few-shot deviations.</b> 15 seeded patient permutations per fold (75 fold-draws per N) with fixed C = 1, versus 30 prespecified and inner-CV-tuned C for the primary probes. One-class training draws receive constant (positives+1)/(N+2) and are included; the full-data curve endpoint is lower than the tuned probes (e.g. bowel 0.803 vs 0.822). The 3-way 500-patient JSON also stores few-shot curves (15 draws/fold, C = 1) and a separate queue simulation (300 streams/fold, 100-replicate bootstrap); those are secondary and not the primary 3-way comparison.`,
+    `<b>Zero-shot checks.</b> The 10-pair prompt bank was frozen before scoring. Raw cosine margins are not probabilities; Brier/ECE are reported only for probe probabilities. Zero-shot was not run for the composite high-grade solid-organ endpoint. The 3-way cohort zero-shot numbers in Section 5 are computed on the matched 500-patient subset and differ from the full-cohort zero-shot table.`,
+    `<b>Cost and scope.</b> Reported run compute cost was approximately $8.62 on 1× A100-80GB for the full cohort (operational figure, not stored in the JSON); 3-way 500-patient evaluation wall time was ${DATA.meta.threeway.runtime_sec.toFixed(1)} s. No hidden test set and no clinical deployment claim.`,
+  ];
+  el("caveatList").innerHTML = caveats.map(x => `<li>${x}</li>`).join("");
+}
+
+/* ---------- init ---------- */
+renderTargetChips(); renderModelBtns(); renderTarget();
+renderPromptChips(); renderPrompt();
+renderFsChips(); renderFs();
+renderQueueControls(); renderQueue();
+renderThreeWay();
+renderTables();
+</script>
+</body>
+</html>
