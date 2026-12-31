@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this preprint or repository, please cite it as below."
+type: software
+title: "Frozen 3D CT Foundation Features for Abdominal Trauma Triage: A Patient-Level Benchmark of Vision-Language and Self-Supervised Models Across 3,147 Patients"
+abstract: "A patient-level benchmark of frozen 3D CT foundation-model features for abdominal trauma triage on the RSNA 2023 full cohort (3,147 patients; 4,711 NIfTI CT volumes; 90.09 GiB). Zero-shot Merlin prompting was modest and wording-sensitive (AUROC 0.60-0.70), whereas frozen 2048-D linear probes reached AUROC 0.853 for high-grade solid-organ injury, 0.822 for bowel, 0.808 for spleen and 0.801 for liver, beating CT-FM by +0.07 to +0.21 AUROC across all seven endpoints. A matched 500-patient three-way showdown with Pillar0, Merlin, CT-FM and a 3,712-D fusion probe revealed organ-level complementarity; active extravasation remained the hardest endpoint (full-cohort best AUROC 0.671). The release includes the manuscript, 300 DPI figures, verified evaluation JSONs, reproducible source code, and the locked protocol review."
+authors:
+  - family-names: Prince
+    given-names: Godfrey
+    orcid: "https://orcid.org/0009-0000-0746-7947"
+    affiliation: "Independent researcher"
+version: "1.0.0"
+date-released: "2026-12-31"
+doi: "10.5281/zenodo.25845754"
+license: MIT
+repository-code: "https://github.com/GodfreyPrince/trauma-ct-foundation-benchmark"
+url: "https://zenodo.org/records/25845754"
+keywords:
+  - "abdominal trauma CT"
+  - "3D CT"
+  - "foundation models"
+  - "vision-language models"
+  - "Merlin"
+  - "Pillar0"
+  - "CT-FM"
+  - "frozen linear probes"
+  - "few-shot learning"
+  - "triage"
+  - "RSNA 2023"
+  - "clinical AI"
